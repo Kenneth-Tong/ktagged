@@ -144,7 +144,7 @@ function renderFeaturedScroller() {
   const track = document.getElementById('featured-scroller-track');
   if (!track) return;
   const scrollerCfg = window.SCROLLER_FOLDER_CONFIG || { folder: 'assets/img/scroller', files: [] };
-  const items = (scrollerCfg.files || []).map((fn, idx) => ({
+  const items = (scrollerCfg.files || []).map((fn) => ({
     title: cleanLabel(fn),
     tag: 'FEATURED CATEGORY',
     src: `${scrollerCfg.folder}/${fn}`,
@@ -156,7 +156,7 @@ function renderFeaturedScroller() {
     .map(
       (item, i) => `
       <div class="w-72 sm:w-80 shrink-0 rounded-2xl overflow-hidden bg-white border border-black/10 shadow-sm mr-4" key="${i}">
-        <div class="h-48 w-full overflow-hidden bg-[#e8efeb]">
+        <div class="h-44 w-full overflow-hidden bg-[#e8efeb]">
           <img src="${item.src}" alt="${item.title}" class="w-full h-full object-cover" onerror="handleImgError(this, '${item.fallback}')" />
         </div>
         <div class="compact-caption-bar">
@@ -203,7 +203,7 @@ function renderGallerySection() {
         .map(
           (col) => `
           <div onclick="openCollection('${col.id}')" class="group cursor-pointer rounded-2xl overflow-hidden bg-white border border-black/10 shadow-sm hover:shadow-md transition flex flex-col">
-            <div class="h-56 w-full overflow-hidden bg-[#e8efeb]">
+            <div class="h-52 w-full overflow-hidden bg-[#e8efeb]">
               <img src="${col.coverSrc}" alt="${col.title}" class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300" onerror="handleImgError(this, '${col.fallback}')" />
             </div>
             <div class="compact-caption-bar flex items-center justify-between gap-2">
@@ -260,7 +260,7 @@ function renderGallerySection() {
         .map(
           (photo) => `
           <div onclick="openLightbox('${photo.src.replace(/'/g, "\'")}', '${photo.title.replace(/'/g, "\'")}')" class="group cursor-pointer rounded-2xl overflow-hidden bg-white border border-black/10 shadow-sm hover:shadow-md transition">
-            <div class="h-56 w-full overflow-hidden bg-[#e8efeb]">
+            <div class="h-52 w-full overflow-hidden bg-[#e8efeb]">
               <img src="${photo.src}" alt="${photo.title}" class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300" onerror="handleImgError(this, '${photo.fallback || ''}')" />
             </div>
             <div class="compact-caption-bar flex items-center justify-between gap-2">
@@ -273,7 +273,6 @@ function renderGallerySection() {
         .join('');
     }
   } else {
-    // Photos view: filter across categories and subcategories without collection-specific lock
     const categories = ['All', ...new Set(allPhotos.map((p) => p.category).filter(Boolean))];
     const basePool =
       GalleryState.selectedCategory === 'All'
@@ -319,7 +318,7 @@ function renderGallerySection() {
       .map(
         (photo) => `
         <div onclick="openLightbox('${photo.src.replace(/'/g, "\'")}', '${photo.title.replace(/'/g, "\'")}')" class="group cursor-pointer rounded-2xl overflow-hidden bg-white border border-black/10 shadow-sm hover:shadow-md transition">
-          <div class="h-56 w-full overflow-hidden bg-[#e8efeb]">
+          <div class="h-52 w-full overflow-hidden bg-[#e8efeb]">
             <img src="${photo.src}" alt="${photo.title}" class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300" onerror="handleImgError(this, '${photo.fallback || ''}')" />
           </div>
           <div class="compact-caption-bar flex items-center justify-between gap-2">

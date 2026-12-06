@@ -1,6 +1,6 @@
 /* Default studio & gallery state */
 window.KTAGGED_DEFAULTS = {
-  activePage: 'work',
+  activePage: 'home',
   viewMode: 'collections', // 'collections' | 'photos'
   selectedCollectionId: null,
   selectedSubcategory: 'All',

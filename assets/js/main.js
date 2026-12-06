@@ -2,5 +2,6 @@
 document.addEventListener('DOMContentLoaded', () => {
   renderFeaturedScroller();
   renderGallerySection();
-  navigateTo((window.KTAGGED_DEFAULTS && window.KTAGGED_DEFAULTS.activePage) || 'work');
+  const initialPage = (window.KTAGGED_DEFAULTS && window.KTAGGED_DEFAULTS.activePage) || 'home';
+  navigateTo(initialPage);
 });
