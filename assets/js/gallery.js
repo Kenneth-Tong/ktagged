@@ -40,6 +40,16 @@ const RIBBON_FRAME_LABELS = [
   'Archive Frame 10'
 ];
 
+
+function handleImgError(imgEl, fallbackSelector) {
+  if (!imgEl) return;
+  imgEl.style.display = 'none';
+  if (fallbackSelector && imgEl.parentElement) {
+    const fb = imgEl.parentElement.querySelector(fallbackSelector);
+    if (fb) fb.classList.remove('hidden');
+  }
+}
+
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;',
@@ -442,25 +452,39 @@ async function syncCollectionsFromManifestAndFolders(showAlert = false) {
         if (STUDIO_STATE.photos.length > beforeLen) addedAny = true;
       });
 
-      // Discover nested subfolders inside this collection folder (e.g., portraits/linkedin-headshots)
-      if (subListing.dirs.length > 0) {
-        for (const nestedDirName of subListing.dirs) {
-          const manifestSub =
-            manifestMatch && Array.isArray(manifestMatch.subcollections)
-              ? manifestMatch.subcollections.find(
-                  (s) => slugifyCategory(typeof s === 'string' ? s : s.id) === slugifyCategory(nestedDirName)
-                )
-              : null;
-          const customSubTitle =
-            manifestSub && typeof manifestSub === 'object' ? manifestSub.title : humanizeFolderTitle(nestedDirName);
-          const subObj = ensureSubcollectionForFolder(col, nestedDirName, customSubTitle);
+      // Dynamically walk any nested subfolders inside this collection folder via a queue/loop
+      const subQueue = subListing.dirs.map((dirName) => ({
+        dirName,
+        relPath: `${actualFolderName}/${dirName}`,
+        parentSubId: ''
+      }));
 
-          const nestedFilesListing = await listDirectoryEntries(`${baseFolder}/${actualFolderName}/${nestedDirName}`);
-          nestedFilesListing.files.forEach((fileName) => {
-            const src = buildAssetSrc(`${baseFolder}/${actualFolderName}/${nestedDirName}`, fileName);
-            const beforeLen = STUDIO_STATE.photos.length;
-            addFolderPhotoIfMissing(col, src, formatTitleFromFilename(fileName), subObj.id, subObj.title);
-            if (STUDIO_STATE.photos.length > beforeLen) addedAny = true;
+      while (subQueue.length > 0) {
+        const current = subQueue.shift();
+        const nestedDirName = current.dirName;
+        const manifestSub =
+          manifestMatch && Array.isArray(manifestMatch.subcollections)
+            ? manifestMatch.subcollections.find(
+                (s) => slugifyCategory(typeof s === 'string' ? s : s.id) === slugifyCategory(nestedDirName)
+              )
+            : null;
+        const customSubTitle =
+          manifestSub && typeof manifestSub === 'object' ? manifestSub.title : humanizeFolderTitle(nestedDirName);
+        const subObj = ensureSubcollectionForFolder(col, nestedDirName, customSubTitle);
+
+        const nestedListing = await listDirectoryEntries(`${baseFolder}/${current.relPath}`);
+        for (const fileName of nestedListing.files) {
+          const src = buildAssetSrc(`${baseFolder}/${current.relPath}`, fileName);
+          const beforeLen = STUDIO_STATE.photos.length;
+          addFolderPhotoIfMissing(col, src, formatTitleFromFilename(fileName), subObj.id, subObj.title);
+          if (STUDIO_STATE.photos.length > beforeLen) addedAny = true;
+        }
+
+        for (const deeperDirName of nestedListing.dirs) {
+          subQueue.push({
+            dirName: deeperDirName,
+            relPath: `${current.relPath}/${deeperDirName}`,
+            parentSubId: subObj.id
           });
         }
       }
@@ -729,6 +753,11 @@ function renderHeroSlots() {
       img.src = photo.src;
       img.alt = photo.title || badgeText;
       img.className = 'hero-dynamic-img absolute inset-0 w-full h-full object-cover z-0';
+      img.onerror = () => {
+        img.remove();
+        if (captionTag) captionTag.textContent = 'Photo Slot Ready';
+        if (captionTitle) captionTitle.textContent = defaultCaption;
+      };
       el.insertBefore(img, el.firstChild);
       if (captionTag) captionTag.textContent = photo.fromFeaturedFolder ? 'Featured Folder' : getCollectionLabel(photo.category);
       if (captionTitle) captionTitle.textContent = photo.title || defaultCaption;
@@ -883,7 +912,11 @@ function renderCollectionsOverviewGrid() {
           <div class="relative h-52 w-full bg-[#F5F8F6] border-b border-[#DCE7E1] p-4 flex flex-col justify-between overflow-hidden">
             ${
               cover && cover.src
-                ? `<img src="${esc(cover.src)}" alt="${esc(col.title)}" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />`
+                ? `<img src="${esc(cover.src)}" alt="${esc(col.title)}" loading="lazy" onerror="handleImgError(this, '.col-slot-fallback')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                   <div class="col-slot-fallback hidden absolute inset-0 flex flex-col items-center justify-center px-4 text-center pointer-events-none">
+                     <span class="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-mono font-bold text-[#2D6A4F] uppercase">Collection 0${idx + 1}</span>
+                     <span class="text-[11px] font-mono text-[#55655C] mt-2">${esc(folderPath)}</span>
+                   </div>`
                 : `<div class="absolute inset-0 flex flex-col items-center justify-center px-4 text-center pointer-events-none">
                      <span class="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-mono font-bold text-[#2D6A4F] uppercase">Collection 0${idx + 1}</span>
                      <span class="text-[11px] font-mono text-[#55655C] mt-2">${esc(folderPath)}</span>
@@ -1104,7 +1137,11 @@ function renderFeaturedAlbums() {
         <div class="relative h-56 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col justify-between p-4 overflow-hidden">
           ${
             coverPhoto && coverPhoto.src
-              ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />`
+              ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" loading="lazy" onerror="handleImgError(this, '.feat-slot-fallback')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                 <div class="feat-slot-fallback hidden absolute inset-0 flex flex-col items-center justify-center px-4 text-center pointer-events-none">
+                   <span class="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-mono font-bold text-[#2D6A4F] uppercase">Frame Slot 0${idx + 1}</span>
+                   <span class="text-[11px] font-mono text-[#55655C] mt-2 line-clamp-1">${esc(slotText)}</span>
+                 </div>`
               : `<div class="absolute inset-0 flex flex-col items-center justify-center px-4 text-center pointer-events-none">
                    <span class="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-mono font-bold text-[#2D6A4F] uppercase">Frame Slot 0${idx + 1}</span>
                    <span class="text-[11px] font-mono text-[#55655C] mt-2 line-clamp-1">${esc(slotText)}</span>

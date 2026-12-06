@@ -2,6 +2,10 @@
 window.SCROLLER_FOLDER_CONFIG = {
   folder: 'assets/img/scroller',
   files: [
-    'DSC_1942.jpeg'
+    'Community Events.jpeg',
+    'Performances.png',
+    'Photoshoots.jpeg',
+    'Special Dinners.jpeg',
+    'Sports.JPG'
   ]
 };
