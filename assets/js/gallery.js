@@ -43,6 +43,73 @@ const RIBBON_FRAME_LABELS = [
   'Archive Frame 10'
 ];
 
+
+STUDIO_STATE.scrollerFolderPhotos = [];
+STUDIO_STATE.scrollerSourceFilter = 'all'; // 'all' = scroller folder + studio photos, 'folder' = only assets/img/scroller/, or a specific collection id
+
+function formatTitleFromFilename(filename) {
+  const clean = String(filename || '').split('/').pop().replace(/\.[a-z0-9]+$/i, '');
+  return clean
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (m) => m.toUpperCase())
+    .trim() || 'Scroller Photo';
+}
+
+async function discoverScrollerFolderPhotos() {
+  const folder = (window.SCROLLER_FOLDER_CONFIG && window.SCROLLER_FOLDER_CONFIG.folder) || 'assets/img/scroller';
+  const manifestFiles = Array.isArray(window.SCROLLER_FOLDER_CONFIG && window.SCROLLER_FOLDER_CONFIG.files)
+    ? window.SCROLLER_FOLDER_CONFIG.files
+    : [];
+
+  const discovered = [];
+  const seenSrc = new Set();
+
+  const addFile = (rawName) => {
+    if (!rawName) return;
+    const trimmed = String(rawName).trim();
+    if (!/\.(jpe?g|png|webp|gif|avif)(\?.*)?$/i.test(trimmed)) return;
+    const src = trimmed.startsWith('http') || trimmed.startsWith('/') || trimmed.startsWith('assets/')
+      ? trimmed
+      : `${folder.replace(/\/+$/, '')}/${trimmed.replace(/^\/+/, '')}`;
+    if (seenSrc.has(src)) return;
+    seenSrc.add(src);
+    discovered.push({
+      id: `scroller-file-${btoa(unescape(encodeURIComponent(src))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`,
+      title: formatTitleFromFilename(src),
+      category: 'scroller-folder',
+      categoryLabel: 'Scroller Folder',
+      src,
+      featured: true,
+      fromScrollerFolder: true,
+      order: discovered.length
+    });
+  };
+
+  // First include any filenames explicitly listed in assets/js/scroller-manifest.js
+  manifestFiles.forEach(addFile);
+
+  // Also attempt live directory listing when served over http/https (e.g., local server or certain hosts)
+  if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+    try {
+      const res = await fetch(`${folder.replace(/\/+$/, '')}/`, { cache: 'no-store' });
+      if (res.ok) {
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        doc.querySelectorAll('a').forEach((a) => {
+          const href = a.getAttribute('href') || '';
+          if (href && !href.startsWith('?') && !href.startsWith('#') && !href.endsWith('/')) {
+            addFile(href);
+          }
+        });
+      }
+    } catch (e) {}
+  }
+
+  STUDIO_STATE.scrollerFolderPhotos = discovered;
+  renderRibbon();
+  populateStudioManager();
+}
+
 function loadStudioData() {
   const defaultCols = Array.isArray(window.DEFAULT_STUDIO_COLLECTIONS)
     ? window.DEFAULT_STUDIO_COLLECTIONS.map((c, idx) => ({
@@ -335,10 +402,24 @@ function renderFeaturedAlbums() {
   }).join('');
 }
 
+function getScrollerSourcePhotos() {
+  const folderPhotos = Array.isArray(STUDIO_STATE.scrollerFolderPhotos) ? STUDIO_STATE.scrollerFolderPhotos : [];
+  const studioPhotos = getPhotos();
+  const srcFilter = STUDIO_STATE.scrollerSourceFilter || 'all';
+
+  if (srcFilter === 'folder') {
+    return folderPhotos;
+  }
+  if (srcFilter === 'all') {
+    return [...folderPhotos, ...studioPhotos];
+  }
+  return studioPhotos.filter((p) => p.category === srcFilter);
+}
+
 function renderRibbon() {
   const track = document.getElementById('horizontal-scroll-track');
   if (!track) return;
-  const photos = getPhotos();
+  const photos = getScrollerSourcePhotos();
 
   if (!photos.length) {
     const slots = RIBBON_FRAME_LABELS.map((label, idx) => {
@@ -351,7 +432,7 @@ function renderRibbon() {
             <span class="text-[11px] text-[#55655C] mt-2">${esc(label)}</span>
           </div>
           <div class="p-4 h-[104px] bg-white flex flex-col justify-center">
-            <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">Dynamic Frame ${numStr}</span>
+            <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">Frame ${numStr} • assets/img/scroller/</span>
             <p class="font-display font-bold text-sm text-[#18241E] mt-0.5 truncate">${esc(label)}</p>
           </div>
         </div>
@@ -362,16 +443,15 @@ function renderRibbon() {
     return;
   }
 
-  // Build a rich photo-only sequence (featured photos first, then remaining photos, tiled up to at least 12 frames)
   const featuredPhotos = photos.filter((p) => p.featured !== false);
   const nonFeatured = photos.filter((p) => p.featured === false);
   const orderedPhotos = [...featuredPhotos, ...nonFeatured];
 
   const expandedPhotos = [];
-  while (expandedPhotos.length < Math.max(12, orderedPhotos.length)) {
+  while (expandedPhotos.length < Math.max(14, orderedPhotos.length)) {
     for (let i = 0; i < orderedPhotos.length; i++) {
       expandedPhotos.push(orderedPhotos[i]);
-      if (expandedPhotos.length >= Math.max(12, orderedPhotos.length)) break;
+      if (expandedPhotos.length >= Math.max(14, orderedPhotos.length)) break;
     }
   }
 
@@ -389,7 +469,6 @@ function renderRibbon() {
     `;
   }).join('');
 
-  // Duplicate twice so continuous/seamless scroll never hits an end or pause
   track.innerHTML = `${singleCycleHtml}${singleCycleHtml}`;
 }
 
@@ -415,6 +494,13 @@ function toggleStudioManager(show) {
   }
 }
 
+
+function setScrollerSourceFilter(val) {
+  STUDIO_STATE.scrollerSourceFilter = val || 'all';
+  renderRibbon();
+  populateStudioManager();
+}
+
 function populateStudioManager() {
   const cols = getCollections();
   const photos = getPhotos();
@@ -428,6 +514,17 @@ function populateStudioManager() {
     if (currentVal && cols.some((c) => c.id === currentVal)) {
       photoColSelect.value = currentVal;
     }
+  }
+
+  const scrollerSrcSelect = document.getElementById('mgr-scroller-source');
+  if (scrollerSrcSelect) {
+    const folderCount = (STUDIO_STATE.scrollerFolderPhotos || []).length;
+    const allCount = folderCount + photos.length;
+    scrollerSrcSelect.innerHTML =
+      `<option value="all">All Scroller + Gallery Photos (${allCount})</option>` +
+      `<option value="folder">Scroller Folder: assets/img/scroller/ (${folderCount})</option>` +
+      cols.map((c) => `<option value="${esc(c.id)}">Collection: ${esc(c.title)} (${photos.filter((p) => p.category === c.id).length})</option>`).join('');
+    scrollerSrcSelect.value = STUDIO_STATE.scrollerSourceFilter || 'all';
   }
 
   const colListEl = document.getElementById('mgr-collections-list');
@@ -698,7 +795,7 @@ function showLightbox() {
 }
 function openLightbox(i) { lightboxIndex = i; showLightbox(); }
 function openLightboxById(id) {
-  STUDIO_STATE.visible = getPhotos();
+  STUDIO_STATE.visible = [...(STUDIO_STATE.scrollerFolderPhotos || []), ...getPhotos()];
   openLightbox(Math.max(0, STUDIO_STATE.visible.findIndex((p) => p.id === id)));
 }
 function closeLightbox() {

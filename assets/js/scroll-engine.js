@@ -39,7 +39,7 @@ function startContinuousScrollEngine() {
           const halfWidth = ribbonTrack.scrollWidth / 2;
           if (halfWidth > 0) {
             const sectionProgress = Math.max(0, (viewportH - rect.top) / (viewportH + rect.height));
-            const rawShift = sectionProgress * halfWidth * 1.5;
+            const rawShift = sectionProgress * halfWidth * 0.45;
             const wrappedShift = rawShift % halfWidth;
             ribbonTrack.style.transform = `translate3d(${(-wrappedShift).toFixed(1)}px, 0, 0)`;
           }

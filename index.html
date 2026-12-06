@@ -623,12 +623,19 @@
               + Add Photo
             </button>
           </form>
+                    <div class="p-3.5 rounded-2xl bg-sage border border-sage-border flex flex-wrap items-center justify-between gap-2">
+            <label for="mgr-scroller-source" class="text-xs font-bold text-forest">Scroller Photo Source:</label>
+            <select id="mgr-scroller-source" onchange="setScrollerSourceFilter(this.value)"
+              class="px-3 py-1.5 rounded-xl border border-sage-border bg-white text-xs text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent"></select>
+          </div>
+
           <div id="mgr-photos-list" class="space-y-2.5"></div>
         </div>
       </div>
     </div>
   </div>
 
+  <script src="assets/js/scroller-manifest.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/navigation.js"></script>
   <script src="assets/js/scroll-engine.js"></script>

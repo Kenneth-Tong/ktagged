@@ -16,6 +16,7 @@ function initApp() {
   }
 
   renderAllDynamicViews();
+  if (typeof discoverScrollerFolderPhotos === 'function') discoverScrollerFolderPhotos();
   updateInquiryUI();
   setupScrollObserver();
   startContinuousScrollEngine();
