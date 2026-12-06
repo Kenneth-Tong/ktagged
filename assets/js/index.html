@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K.TAGGED PHOTOGRAPHY STUDIO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            alabaster: {
+              DEFAULT: '#F7F8F4',
+              warm: '#EBEFE6',
+              card: '#FFFFFF'
+            },
+            espresso: {
+              DEFAULT: '#181715',
+              muted: '#5C574F'
+            },
+            terracotta: {
+              DEFAULT: '#4F7A5A',
+              dark: '#3B5F46',
+              soft: '#E3EDE4'
+            },
+            gold: '#C9A24D'
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="assets/css/studio.css" />
+</head>
+<body class="bg-alabaster text-espresso antialiased selection:bg-terracotta selection:text-white">
+  <div id="scroll-progress-bar" class="fixed top-0 left-0 h-[3px] bg-terracotta z-50 transition-all duration-75" style="width: 0%"></div>
+
+  <!-- ===================== 1. HEADER / MENU ===================== -->
+  <div id="slot-header">
+    <header id="main-header" class="sticky top-0 z-40 bg-alabaster/90 backdrop-blur-md border-b border-espresso/10 transition-all duration-300">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16 sm:h-20">
+          <button onclick="switchPage('home')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+            <span class="w-2.5 h-2.5 rounded-full bg-terracotta shrink-0"></span>
+            <span class="font-display font-extrabold text-sm sm:text-base tracking-[0.16em] text-espresso leading-none uppercase">
+              K.TAGGED
+            </span>
+          </button>
+
+          <nav class="hidden md:flex items-center space-x-2" aria-label="Primary Navigation">
+            <button onclick="switchPage('home')" data-nav="home" class="nav-tab relative px-5 py-2.5 text-sm font-semibold text-espresso transition-colors rounded-full hover:bg-alabaster-warm">
+              Home
+              <span class="nav-indicator absolute bottom-0.5 left-5 right-5 h-[2px] bg-terracotta rounded-full transition-all duration-300"></span>
+            </button>
+            <button onclick="switchPage('work')" data-nav="work" class="nav-tab relative px-5 py-2.5 text-sm font-medium text-espresso-muted hover:text-espresso transition-colors rounded-full hover:bg-alabaster-warm">
+              Selected Work
+              <span class="nav-indicator absolute bottom-0.5 left-5 right-5 h-[2px] bg-transparent rounded-full transition-all duration-300"></span>
+            </button>
+            <button onclick="switchPage('booking')" data-nav="booking" class="nav-tab relative px-5 py-2.5 text-sm font-medium text-espresso-muted hover:text-espresso transition-colors rounded-full hover:bg-alabaster-warm">
+              Booking
+              <span class="nav-indicator absolute bottom-0.5 left-5 right-5 h-[2px] bg-transparent rounded-full transition-all duration-300"></span>
+            </button>
+          </nav>
+
+          <div class="flex items-center gap-2.5 sm:gap-3">
+            <button onclick="switchPage('booking')" class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-espresso hover:bg-terracotta text-alabaster text-xs sm:text-sm font-semibold shadow-sm transition-all duration-300 hover:-translate-y-0.5">
+              Inquire Now
+            </button>
+
+            <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="md:hidden p-2.5 rounded-full text-espresso hover:bg-alabaster-warm focus:outline-none" aria-label="Toggle Menu">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M4 12h16M4 17h16"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mobile-menu" class="hidden md:hidden bg-alabaster border-t border-espresso/10 px-4 pt-2 pb-5 space-y-1.5 shadow-xl">
+        <button onclick="switchPage('home'); toggleMobileMenu()" data-mobile-nav="home" class="mobile-nav-tab w-full text-left px-4 py-3 rounded-2xl text-sm font-semibold bg-terracotta-soft text-espresso flex items-center justify-between">
+          <span>Home</span>
+          <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+        </button>
+        <button onclick="switchPage('work'); toggleMobileMenu()" data-mobile-nav="work" class="mobile-nav-tab w-full text-left px-4 py-3 rounded-2xl text-sm font-medium text-espresso-muted hover:bg-alabaster-warm flex items-center justify-between">
+          <span>Selected Work</span>
+        </button>
+        <button onclick="switchPage('booking'); toggleMobileMenu()" data-mobile-nav="booking" class="mobile-nav-tab w-full text-left px-4 py-3 rounded-2xl text-sm font-medium text-espresso-muted hover:bg-alabaster-warm flex items-center justify-between">
+          <span>Booking &amp; Inquiries</span>
+        </button>
+      </div>
+    </header>
+  </div>
+
+  <main>
+    <section id="page-home" class="page-section active">
+      <!-- ===================== 2. HERO SECTION ===================== -->
+      <div id="slot-home-01-hero">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-12 sm:pt-14 sm:pb-16">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div class="lg:col-span-6 space-y-6 reveal-up">
+              <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-terracotta-soft border border-terracotta/25 text-terracotta-dark text-[11px] font-bold uppercase tracking-[0.14em]">
+                <span>K.TAGGED PHOTOGRAPHY STUDIO • PHILADELPHIA</span>
+              </div>
+              <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-[3.45rem] text-espresso tracking-tight leading-[1.05]">
+                Clean, natural portraits <span class="font-editorial italic font-semibold text-terracotta">&amp; timeless campus stories.</span>
+              </h1>
+              <p class="text-sm sm:text-base text-espresso-muted max-w-xl leading-relaxed">
+                Editorial headshots, graduation milestones, and live event coverage crafted with crisp natural light and fast turnaround.
+              </p>
+              <div class="flex flex-wrap items-center gap-3.5 pt-1">
+                <button onclick="switchPage('booking')" class="px-6 py-3.5 rounded-full bg-espresso hover:bg-terracotta text-alabaster font-display font-bold text-xs sm:text-sm shadow-sm transition-all duration-300">
+                  Book a Session
+                </button>
+                <button onclick="switchPage('work')" class="px-6 py-3.5 rounded-full bg-alabaster-card hover:bg-alabaster-warm text-espresso font-display font-bold text-xs sm:text-sm border border-espresso/15 transition-colors">
+                  Explore Collections
+                </button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 reveal-scale">
+              <div class="grid grid-cols-12 gap-4 items-center">
+                <!-- Empty Hero Photo Slot 01 -->
+                <div data-hero-slot="hero-1" class="col-span-7 relative rounded-3xl overflow-hidden border border-espresso/10 bg-alabaster-warm h-[360px] sm:h-[420px] flex flex-col justify-between p-5 parallax-el" data-speed="-0.02">
+                  <span class="self-start px-3 py-1 rounded-full bg-alabaster-card/90 text-espresso text-[10px] font-mono font-bold uppercase tracking-wider border border-espresso/10">
+                    Hero Slot 01
+                  </span>
+                  <div class="rounded-2xl bg-alabaster-card/95 border border-espresso/10 p-3.5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta-dark">Photo Slot Ready</p>
+                    <p class="font-display font-bold text-xs text-espresso mt-0.5">Upload photo for featured portrait frame</p>
+                  </div>
+                </div>
+
+                <!-- Empty Hero Photo Slot 02 -->
+                <div data-hero-slot="hero-2" class="col-span-5 relative rounded-3xl overflow-hidden border border-espresso/10 bg-alabaster-warm h-[280px] sm:h-[320px] flex flex-col justify-between p-4 parallax-el" data-speed="0.02">
+                  <span class="self-start px-2.5 py-1 rounded-full bg-alabaster-card/90 text-espresso text-[10px] font-mono font-bold uppercase tracking-wider border border-espresso/10">
+                    Hero Slot 02
+                  </span>
+                  <div class="rounded-2xl bg-alabaster-card/95 border border-espresso/10 p-3">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta-dark">Photo Slot Ready</p>
+                    <p class="font-display font-bold text-xs text-espresso mt-0.5">Upload photo for secondary frame</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== 3. MIDDLE: SIDE-SCROLL COLLECTIONS & PICTURES ===================== -->
+      <div id="slot-home-02-scroll-ribbon">
+        <div id="featured-albums-strip" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 reveal-up">
+            <div>
+              <div class="inline-flex items-center px-3 py-1 rounded-full bg-terracotta-soft border border-terracotta/25 text-terracotta-dark text-[10px] font-bold uppercase tracking-[0.16em]">
+                SIDE-SCROLL COLLECTIONS
+              </div>
+              <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-espresso mt-2">
+                Featured Albums
+              </h2>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <button type="button" onclick="scrollFeaturedAlbums(-1)" aria-label="Scroll featured albums left"
+                class="w-10 h-10 rounded-full bg-alabaster-card hover:bg-alabaster-warm border border-espresso/15 text-espresso flex items-center justify-center text-sm font-bold transition-colors">
+                ←
+              </button>
+              <button type="button" onclick="scrollFeaturedAlbums(1)" aria-label="Scroll featured albums right"
+                class="w-10 h-10 rounded-full bg-alabaster-card hover:bg-alabaster-warm border border-espresso/15 text-espresso flex items-center justify-center text-sm font-bold transition-colors">
+                →
+              </button>
+              <button type="button" onclick="switchPage('work')"
+                class="px-5 py-2.5 rounded-full bg-alabaster-card hover:bg-alabaster-warm border border-espresso/15 text-espresso font-display font-bold text-xs sm:text-sm transition-colors">
+                All Collections
+              </button>
+            </div>
+          </div>
+
+          <!-- Side-Scroll Album Cards with Horizontal Scrollbar -->
+          <div id="featured-albums-scroller" class="featured-scroll-track flex gap-6 overflow-x-auto pb-4 scroll-smooth snap-x snap-mandatory"></div>
+        </div>
+
+        <!-- Side-Scroll Individual Pictures Strip (populates from category folders when photos are uploaded) -->
+        <div id="scroll-ribbon-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-[0.16em] text-terracotta-dark">SIDE-SCROLL PICTURES</span>
+              <h3 class="font-display font-bold text-lg sm:text-xl text-espresso mt-0.5">Recent Frames Across Collections</h3>
+            </div>
+            <button onclick="switchPage('work')" class="text-xs font-bold uppercase tracking-wider text-espresso hover:text-terracotta transition-colors">
+              View All Photos →
+            </button>
+          </div>
+          <div id="horizontal-scroll-track" class="featured-scroll-track flex gap-5 overflow-x-auto pb-4 scroll-smooth"></div>
+        </div>
+      </div>
+
+      <!-- ===================== 4. BOTTOM: BOOKING PACKAGES LEADING TO BOOKING TAB ===================== -->
+      <div id="slot-home-04-booking-basics">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 reveal-up">
+            <div>
+              <div class="inline-flex items-center px-3 py-1 rounded-full bg-terracotta-soft border border-terracotta/25 text-terracotta-dark text-[10px] font-bold uppercase tracking-[0.16em]">
+                BOOKING BASICS
+              </div>
+              <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-espresso mt-2">
+                Transparent Session Packages
+              </h2>
+            </div>
+            <button onclick="switchPage('booking')" class="self-start sm:self-auto px-6 py-3 rounded-full bg-espresso hover:bg-terracotta text-alabaster font-display font-bold text-xs sm:text-sm transition-colors">
+              Reserve Your Date
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+            <!-- Package 1 -->
+            <div class="p-7 sm:p-8 rounded-3xl bg-alabaster-card border border-espresso/10 shadow-sm flex flex-col justify-between reveal-up">
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full bg-terracotta-soft text-terracotta-dark text-[10px] font-bold uppercase tracking-[0.14em]">
+                  SOLO SESSION
+                </span>
+                <div class="mt-5 flex items-baseline gap-1.5">
+                  <span class="font-display font-extrabold text-4xl text-espresso">$50</span>
+                  <span class="text-xs text-espresso-muted font-medium">/ 30 min</span>
+                </div>
+                <p class="text-xs sm:text-sm text-espresso-muted mt-3 leading-relaxed">
+                  Ideal for LinkedIn, ERAS residency applications, and clean studio or outdoor portraits.
+                </p>
+                <ul class="mt-6 space-y-2.5 text-xs sm:text-sm text-espresso-muted border-t border-espresso/10 pt-5">
+                  <li>✓ 30-minute guided portrait session</li>
+                  <li>✓ 1 campus or studio location</li>
+                  <li>✓ 5 high-resolution retouched edits</li>
+                </ul>
+              </div>
+              <button onclick="selectPackageAndBook('Headshots & Editorial')" class="mt-8 w-full py-3.5 rounded-full bg-alabaster-card hover:bg-espresso hover:text-alabaster text-espresso font-display font-bold text-xs sm:text-sm border border-espresso/15 transition-colors">
+                Select Individual
+              </button>
+            </div>
+
+            <!-- Package 2 (Featured Dark Card) -->
+            <div class="p-7 sm:p-8 rounded-3xl bg-espresso text-alabaster border border-espresso shadow-xl flex flex-col justify-between reveal-up">
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-alabaster text-[10px] font-bold uppercase tracking-[0.14em]">
+                  MOST POPULAR
+                </span>
+                <div class="mt-5 flex items-baseline gap-1.5">
+                  <span class="font-display font-extrabold text-4xl text-alabaster">$100</span>
+                  <span class="text-xs text-alabaster/70 font-medium">/ 45 min</span>
+                </div>
+                <p class="text-xs sm:text-sm text-alabaster/80 mt-3 leading-relaxed">
+                  Designed for graduation groups, organizations, and multi-spot campus portraits.
+                </p>
+                <ul class="mt-6 space-y-2.5 text-xs sm:text-sm text-alabaster/85 border-t border-white/15 pt-5">
+                  <li>✓ 45-minute session (up to 5 people)</li>
+                  <li>✓ Up to 2 nearby locations</li>
+                  <li>✓ 12 high-resolution retouched edits</li>
+                </ul>
+              </div>
+              <button onclick="selectPackageAndBook('Portraits & Graduation')" class="mt-8 w-full py-3.5 rounded-full bg-[#7FA489] hover:bg-terracotta text-espresso font-display font-bold text-xs sm:text-sm transition-colors">
+                Select Group Session
+              </button>
+            </div>
+
+            <!-- Package 3 -->
+            <div class="p-7 sm:p-8 rounded-3xl bg-alabaster-card border border-espresso/10 shadow-sm flex flex-col justify-between reveal-up">
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full bg-terracotta-soft text-terracotta-dark text-[10px] font-bold uppercase tracking-[0.14em]">
+                  FULL COVERAGE
+                </span>
+                <div class="mt-5 flex items-baseline gap-1.5">
+                  <span class="font-display font-extrabold text-4xl text-espresso">$75</span>
+                  <span class="text-xs text-espresso-muted font-medium">/ hour</span>
+                </div>
+                <p class="text-xs sm:text-sm text-espresso-muted mt-3 leading-relaxed">
+                  Comprehensive candid and posed coverage for student formals, panels, and athletic events.
+                </p>
+                <ul class="mt-6 space-y-2.5 text-xs sm:text-sm text-espresso-muted border-t border-espresso/10 pt-5">
+                  <li>✓ Unlimited candid &amp; group coverage</li>
+                  <li>✓ Full curated online delivery gallery</li>
+                  <li>✓ 48-hour priority highlight delivery</li>
+                </ul>
+              </div>
+              <button onclick="selectPackageAndBook('Events & Athletics')" class="mt-8 w-full py-3.5 rounded-full bg-alabaster-card hover:bg-espresso hover:text-alabaster text-espresso font-display font-bold text-xs sm:text-sm border border-espresso/15 transition-colors">
+                Select Event Coverage
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-work" class="page-section">
+      <div id="slot-work-01-gallery-header">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 sm:pt-14">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-espresso/10">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-[0.2em] text-terracotta">Curated Portfolio</span>
+              <h1 id="active-album-title" class="font-display font-extrabold text-3xl sm:text-5xl text-espresso mt-2">All Work</h1>
+              <p id="active-album-desc" class="text-sm sm:text-base text-espresso-muted mt-2 max-w-2xl">
+                Complete showcase across portraits, editorial headshots, and live Philadelphia events.
+              </p>
+            </div>
+          </div>
+          <div id="album-tabs" class="flex flex-wrap items-center gap-2.5 pt-6"></div>
+        </div>
+      </div>
+
+      <div id="slot-work-02-masonry-grid">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+          <div id="gallery-masonry" class="masonry-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-booking" class="page-section">
+      <div id="slot-booking-01-booking-header">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 sm:pt-14">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div class="max-w-3xl">
+              <span class="text-xs font-bold uppercase tracking-[0.2em] text-terracotta">Reserve a Date</span>
+              <h1 class="font-display font-extrabold text-3xl sm:text-5xl text-espresso mt-2">
+                Session Workflow &amp; Inquiry Form
+              </h1>
+              <p class="text-sm sm:text-base text-espresso-muted mt-3 leading-relaxed">
+                Submit your preferred date, session category, and Philadelphia location below. You’ll receive a unique studio reference ID immediately.
+              </p>
+            </div>
+
+            <button onclick="toggleInquiriesDrawer(true)" class="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-alabaster-warm hover:bg-terracotta-soft text-espresso text-xs font-bold border border-espresso/15 transition-colors">
+              <span>Submitted Inquiries</span>
+              <span id="inquiry-badge" class="px-2 py-0.5 rounded-full bg-espresso text-alabaster text-[10px]">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="slot-booking-02-workflow-and-form">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div class="lg:col-span-5 space-y-6">
+              <div class="p-6 sm:p-8 rounded-[2rem] bg-alabaster-warm border border-espresso/10 space-y-5">
+                <h2 class="font-display font-extrabold text-xl text-espresso">How Booking Works</h2>
+                <div class="space-y-4 text-sm">
+                  <div class="flex gap-3.5">
+                    <span class="w-7 h-7 shrink-0 rounded-full bg-espresso text-alabaster font-mono text-xs font-bold flex items-center justify-center">1</span>
+                    <div>
+                      <p class="font-display font-bold text-espresso">Submit Session Details</p>
+                      <p class="text-xs text-espresso-muted mt-0.5">Choose your session type, date, and preferred campus or city spot.</p>
+                    </div>
+                  </div>
+                  <div class="flex gap-3.5">
+                    <span class="w-7 h-7 shrink-0 rounded-full bg-espresso text-alabaster font-mono text-xs font-bold flex items-center justify-center">2</span>
+                    <div>
+                      <p class="font-display font-bold text-espresso">Shot-List &amp; Lighting Plan</p>
+                      <p class="text-xs text-espresso-muted mt-0.5">Receive a tailored route, outfit guide, and exact golden-hour call time.</p>
+                    </div>
+                  </div>
+                  <div class="flex gap-3.5">
+                    <span class="w-7 h-7 shrink-0 rounded-full bg-terracotta text-white font-mono text-xs font-bold flex items-center justify-center">3</span>
+                    <div>
+                      <p class="font-display font-bold text-espresso">Gallery Delivery</p>
+                      <p class="text-xs text-espresso-muted mt-0.5">High-resolution edited selects delivered in an online shareable album.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-6 sm:p-8 rounded-[2rem] bg-alabaster-card border border-espresso/10 space-y-3">
+                <h3 class="font-display font-extrabold text-lg text-espresso mb-2">Common Questions</h3>
+                <div class="border-b border-espresso/10 pb-3">
+                  <button type="button" onclick="toggleFaq(1)" class="w-full flex items-center justify-between text-left font-display font-bold text-sm text-espresso py-1">
+                    <span>What if it rains on our shoot date?</span>
+                    <span id="faq-icon-1" class="text-terracotta font-bold text-lg">+</span>
+                  </button>
+                  <p id="faq-body-1" class="hidden text-xs text-espresso-muted mt-2 leading-relaxed">
+                    Weather reschedules are completely free—we monitor forecasts 24 hours ahead and move to your backup date or an indoor architectural spot.
+                  </p>
+                </div>
+                <div class="pb-1">
+                  <button type="button" onclick="toggleFaq(2)" class="w-full flex items-center justify-between text-left font-display font-bold text-sm text-espresso py-1">
+                    <span>Can we split a graduation session with friends?</span>
+                    <span id="faq-icon-2" class="text-terracotta font-bold text-lg">+</span>
+                  </button>
+                  <p id="faq-body-2" class="hidden text-xs text-espresso-muted mt-2 leading-relaxed">
+                    Yes—group commencement sessions include both individual cap-and-gown portraits and full group shots across campus landmarks.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7">
+              <div class="p-6 sm:p-10 rounded-[2.25rem] bg-alabaster-card border border-espresso/10 shadow-lg">
+                <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="space-y-5">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="book-name" class="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5">Full Name *</label>
+                      <input type="text" id="book-name" required placeholder="Alex Rivera"
+                        class="w-full px-4 py-3 rounded-2xl border border-espresso/15 bg-alabaster text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta" />
+                    </div>
+                    <div>
+                      <label for="book-email" class="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5">Email Address *</label>
+                      <input type="email" id="book-email" required placeholder="alex@upenn.edu"
+                        class="w-full px-4 py-3 rounded-2xl border border-espresso/15 bg-alabaster text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta" />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="book-contact" class="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5">Phone or Instagram</label>
+                      <input type="text" id="book-contact" placeholder="(215) 555-0194 or @handle"
+                        class="w-full px-4 py-3 rounded-2xl border border-espresso/15 bg-alabaster text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta" />
+                    </div>
+                    <div>
+                      <label for="book-type" class="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5">Session Category *</label>
+                      <select id="book-type" required class="w-full px-4 py-3 rounded-2xl border border-espresso/15 bg-alabaster text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta">
+                        <option value="Portraits & Graduation">Portraits &amp; Graduation</option>
+                        <option value="Headshots & Editorial">Headshots &amp; Editorial</option>
+                        <option value="Events & Athletics">Events &amp; Athletics</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="book-date" class="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5">Preferred Date *</label>
+                      <input type="date" id="book-date" required
+                        class="w-full px-4 py-3 rounded-2xl border border-espresso/15 bg-alabaster text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta" />
+                    </div>
+                    <div>
+                      <label for="book-location" class="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5">Preferred Location</label>
+                      <select id="book-location" class="w-full px-4 py-3 rounded-2xl border border-espresso/15 bg-alabaster text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta">
+                        <option value="UPenn / Locust Walk & College Hall">UPenn / Locust Walk &amp; College Hall</option>
+                        <option value="Drexel University Campus">Drexel University Campus</option>
+                        <option value="Rittenhouse Square & Center City">Rittenhouse Square &amp; Center City</option>
+                        <option value="Philadelphia Museum of Art">Philadelphia Museum of Art</option>
+                        <option value="Custom Event / Studio Venue">Custom Event / Studio Venue</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="book-notes" class="block text-xs font-semibold uppercase tracking-wider text-espresso mb-1.5">Vision, Group Size &amp; Notes</label>
+                    <textarea id="book-notes" rows="3" placeholder="Tell me about outfits, group count, event schedule, or specific shots you have in mind..."
+                      class="w-full px-4 py-3 rounded-2xl border border-espresso/15 bg-alabaster text-sm text-espresso focus:outline-none focus:ring-2 focus:ring-terracotta"></textarea>
+                  </div>
+
+                  <button type="submit" class="w-full py-4 rounded-full bg-espresso hover:bg-terracotta text-alabaster font-display font-bold text-sm shadow-md transition-colors">
+                    Submit Session Inquiry
+                  </button>
+                </form>
+
+                <div id="booking-confirmation" class="hidden space-y-5">
+                  <div class="p-5 rounded-2xl bg-terracotta-soft border border-terracotta/25">
+                    <span class="text-[11px] font-bold uppercase tracking-widest text-terracotta-dark">Inquiry Logged</span>
+                    <h3 class="font-display font-extrabold text-2xl text-espresso mt-1">Reference ID: <span id="receipt-id" class="font-mono text-terracotta-dark"></span></h3>
+                    <p class="text-xs text-espresso-muted mt-1">Saved to your Submitted Inquiries drawer.</p>
+                  </div>
+
+                  <div class="p-5 rounded-2xl bg-alabaster border border-espresso/10 space-y-2 text-xs">
+                    <p><strong class="text-espresso">Client:</strong> <span id="receipt-name" class="text-espresso-muted"></span></p>
+                    <p><strong class="text-espresso">Contact:</strong> <span id="receipt-contact" class="text-espresso-muted"></span></p>
+                    <p><strong class="text-espresso">Session:</strong> <span id="receipt-type" class="text-espresso-muted"></span></p>
+                    <p><strong class="text-espresso">Date:</strong> <span id="receipt-date" class="text-espresso-muted"></span></p>
+                    <p><strong class="text-espresso">Location:</strong> <span id="receipt-location" class="text-espresso-muted"></span></p>
+                  </div>
+
+                  <button type="button" onclick="resetBookingForm()" class="px-6 py-3 rounded-full bg-espresso text-alabaster font-display font-bold text-xs">
+                    Submit Another Inquiry
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="slot-footer">
+    <footer class="bg-espresso text-alabaster/80 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div>
+            <div class="flex items-center gap-3">
+              <span class="w-8 h-8 rounded-full bg-terracotta text-white font-editorial italic font-bold text-sm flex items-center justify-center">KT</span>
+              <span class="font-display font-extrabold text-alabaster tracking-[0.14em] text-base">K.TAGGED PHOTOGRAPHY STUDIO</span>
+            </div>
+            <p class="text-xs text-alabaster/60 mt-2">
+              Kenneth Tong • Portraits, Executive Headshots &amp; Live Events • Philadelphia, PA
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-6 text-xs font-medium">
+            <button onclick="switchPage('home')" class="hover:text-gold transition-colors">Home</button>
+            <button onclick="switchPage('work')" class="hover:text-gold transition-colors">Selected Work</button>
+            <button onclick="switchPage('booking')" class="hover:text-gold transition-colors">Booking</button>
+            <span class="text-white/20">|</span>
+            <span class="text-gold">hello@ktagged.studio</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div id="slot-modals">
+    <!-- FULL-SCREEN LIGHTBOX VIEWER -->
+    <div id="lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-8 bg-espresso/95 backdrop-blur-md" onclick="closeLightbox(event)">
+      <button onclick="closeLightbox()" class="absolute top-5 right-5 z-20 p-3 rounded-full bg-white/10 hover:bg-terracotta text-white transition-colors" aria-label="Close Lightbox">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+
+      <button id="lightbox-prev" onclick="navigateLightbox(-1, event)" class="hidden sm:flex absolute left-5 top-1/2 -translate-y-1/2 z-20 p-3.5 rounded-full bg-white/10 hover:bg-terracotta text-white transition-colors" aria-label="Previous Photo">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+        </svg>
+      </button>
+
+      <button id="lightbox-next" onclick="navigateLightbox(1, event)" class="hidden sm:flex absolute right-5 top-1/2 -translate-y-1/2 z-20 p-3.5 rounded-full bg-white/10 hover:bg-terracotta text-white transition-colors" aria-label="Next Photo">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+        </svg>
+      </button>
+
+      <div class="max-w-5xl w-full flex flex-col items-center" onclick="event.stopPropagation()">
+        <img id="lightbox-img" src="" alt="Full resolution preview" class="max-h-[76vh] w-auto rounded-2xl shadow-2xl border border-white/10 object-contain" />
+        <div class="mt-4 text-center">
+          <h3 id="lightbox-title" class="font-display font-bold text-lg sm:text-xl text-alabaster"></h3>
+          <p id="lightbox-meta" class="text-xs sm:text-sm text-gold mt-1"></p>
+          <div id="lightbox-mobile-nav" class="flex sm:hidden items-center justify-center gap-4 mt-3">
+            <button onclick="navigateLightbox(-1, event)" class="px-4 py-1.5 rounded-full bg-white/10 text-xs text-white font-semibold">← Prev</button>
+            <button onclick="navigateLightbox(1, event)" class="px-4 py-1.5 rounded-full bg-white/10 text-xs text-white font-semibold">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRAWER: SUBMITTED INQUIRIES LOG -->
+    <div id="inquiries-drawer" class="fixed inset-0 z-50 hidden justify-end bg-espresso/60 backdrop-blur-xs">
+      <div class="bg-alabaster-card w-full max-w-md h-full shadow-2xl p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
+        <div>
+          <div class="flex items-center justify-between pb-4 border-b border-espresso/10">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-terracotta">Studio Log</span>
+              <h3 class="font-display font-extrabold text-xl text-espresso">Submitted Inquiries</h3>
+            </div>
+            <button onclick="toggleInquiriesDrawer(false)" class="p-2 rounded-full text-espresso-muted hover:text-espresso hover:bg-alabaster-warm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div id="inquiries-list" class="mt-6 space-y-4"></div>
+        </div>
+
+        <div class="pt-4 border-t border-espresso/10 mt-6">
+          <button onclick="toggleInquiriesDrawer(false)" class="w-full py-3.5 rounded-full bg-espresso text-alabaster font-display font-bold text-sm">
+            Close Log
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/navigation.js"></script>
+  <script src="assets/js/scroll-engine.js"></script>
+  <script src="assets/js/gallery.js"></script>
+  <script src="assets/js/booking.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

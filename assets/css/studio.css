@@ -94,3 +94,23 @@ h1, h2, h3, .font-display {
 ::-webkit-scrollbar-thumb:hover {
   background: #4F7A5A;
 }
+
+/* Horizontal scrollbar for Featured Albums side-scroll strip */
+.featured-scroll-track {
+  scrollbar-width: thin;
+  scrollbar-color: #9FB5A4 #E6ECE7;
+}
+.featured-scroll-track::-webkit-scrollbar {
+  height: 8px;
+}
+.featured-scroll-track::-webkit-scrollbar-track {
+  background: #E6ECE7;
+  border-radius: 9999px;
+}
+.featured-scroll-track::-webkit-scrollbar-thumb {
+  background: #9FB5A4;
+  border-radius: 9999px;
+}
+.featured-scroll-track::-webkit-scrollbar-thumb:hover {
+  background: #4F7A5A;
+}
