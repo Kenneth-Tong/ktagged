@@ -1,5 +1,8 @@
 async function initApp() {
   try {
+    ['ktagged_dynamic_collections_v1', 'ktagged_dynamic_photos_v1', 'ktagged_dynamic_hero_v1'].forEach((k) => {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
     STUDIO_STATE.inquiries = JSON.parse(localStorage.getItem('ktagged_inquiries_v2') || '[]');
   } catch (e) {
     STUDIO_STATE.inquiries = [];
@@ -15,7 +18,6 @@ async function initApp() {
     dateInput.value = upcoming.toISOString().split('T')[0];
   }
 
-  // Render immediately from manifest/stored state, then await folder & GitHub discovery and re-render
   renderAllDynamicViews();
 
   if (typeof syncCollectionsFromManifestAndFolders === 'function') {

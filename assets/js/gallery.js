@@ -8,12 +8,35 @@ const STUDIO_STATE = {
   collections: [],
   photos: [],
   heroIds: [],
+  featuredFolderPhotos: [],
+  scrollerFolderPhotos: [],
+  scrollerSourceFilter: 'folder',
   inquiries: [],
   workViewMode: 'collections',
   filter: 'all',
   visible: [],
   manualSliderOffset: 0
 };
+
+const LEGACY_PLACEHOLDER_IDS = new Set([
+  'portraits-graduation',
+  'headshots-editorial',
+  'events-athletics',
+  'city-scenic-editorial'
+]);
+
+const RIBBON_FRAME_LABELS = [
+  'Portrait Frame 01',
+  'Graduation Frame 02',
+  'Editorial Frame 03',
+  'Athletics Frame 04',
+  'City Frame 05',
+  'Studio Frame 06',
+  'Campus Frame 07',
+  'Event Frame 08',
+  'Scenic Frame 09',
+  'Archive Frame 10'
+];
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -30,30 +53,6 @@ const slugifyCategory = (text) =>
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || `collection-${Date.now()}`;
-
-const RIBBON_FRAME_LABELS = [
-  'Portrait Frame 01',
-  'Graduation Frame 02',
-  'Editorial Frame 03',
-  'Athletics Frame 04',
-  'City Frame 05',
-  'Studio Frame 06',
-  'Campus Frame 07',
-  'Event Frame 08',
-  'Scenic Frame 09',
-  'Archive Frame 10'
-];
-
-
-STUDIO_STATE.scrollerFolderPhotos = [];
-STUDIO_STATE.scrollerSourceFilter = 'folder';
-
-const LEGACY_PLACEHOLDER_IDS = new Set([
-  'portraits-graduation',
-  'headshots-editorial',
-  'events-athletics',
-  'city-scenic-editorial'
-]);
 
 function formatTitleFromFilename(filename) {
   const clean = String(filename || '').split('/').pop().replace(/\.[a-z0-9]+$/i, '');
@@ -100,7 +99,6 @@ async function listDirectoryEntries(dirUrl) {
   const seenDirs = new Set();
   const seenFiles = new Set();
 
-  // 1. Try GitHub Contents API when hosted on GitHub Pages
   const gh = detectGitHubRepoInfo();
   if (gh && gh.repo) {
     try {
@@ -128,7 +126,6 @@ async function listDirectoryEntries(dirUrl) {
     } catch (e) {}
   }
 
-  // 2. Try HTTP directory listing (for local servers or hosts with autoindex)
   if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
     try {
       const res = await fetch(`${cleanPath}/`, { cache: 'no-store' });
@@ -161,73 +158,6 @@ async function listDirectoryEntries(dirUrl) {
   }
 
   return { dirs, files, source: 'none' };
-}
-
-async function discoverFeaturedFolderPhotos() {
-  const manifest = window.COLLECTIONS_MANIFEST || {};
-  const featuredFolder = (manifest.featuredFolder || 'assets/img/featured').replace(/\/+$/, '');
-  const manifestFeatured = Array.isArray(manifest.featuredFiles) ? manifest.featuredFiles : [];
-  const found = [];
-  const seen = new Set();
-
-  const pushFeatured = (raw) => {
-    if (!raw || !isImageFilename(raw)) return;
-    const src = buildAssetSrc(featuredFolder, raw);
-    if (!src || seen.has(src)) return;
-    seen.add(src);
-    found.push({
-      id: `featured-img-${found.length}-${btoa(unescape(encodeURIComponent(src))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 10)}`,
-      title: formatTitleFromFilename(src),
-      category: 'featured',
-      categoryLabel: 'Featured Home',
-      src,
-      featured: true,
-      fromFeaturedFolder: true,
-      order: found.length
-    });
-  };
-
-  manifestFeatured.forEach(pushFeatured);
-  const dirListing = await listDirectoryEntries(featuredFolder);
-  dirListing.files.forEach(pushFeatured);
-
-  STUDIO_STATE.featuredFolderPhotos = found;
-  renderHeroSlots();
-}
-
-async function discoverScrollerFolderPhotos() {
-  const folder = (window.SCROLLER_FOLDER_CONFIG && window.SCROLLER_FOLDER_CONFIG.folder) || 'assets/img/scroller';
-  const manifestFiles = Array.isArray(window.SCROLLER_FOLDER_CONFIG && window.SCROLLER_FOLDER_CONFIG.files)
-    ? window.SCROLLER_FOLDER_CONFIG.files
-    : [];
-
-  const discovered = [];
-  const seenSrc = new Set();
-
-  const addFile = (rawName) => {
-    if (!rawName || !isImageFilename(rawName)) return;
-    const src = buildAssetSrc(folder, rawName);
-    if (!src || seenSrc.has(src)) return;
-    seenSrc.add(src);
-    discovered.push({
-      id: `scroller-file-${btoa(unescape(encodeURIComponent(src))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`,
-      title: formatTitleFromFilename(src),
-      category: 'scroller-folder',
-      categoryLabel: 'Scroller Folder',
-      src,
-      featured: true,
-      fromScrollerFolder: true,
-      order: discovered.length
-    });
-  };
-
-  manifestFiles.forEach(addFile);
-  const listing = await listDirectoryEntries(folder);
-  listing.files.forEach(addFile);
-
-  STUDIO_STATE.scrollerFolderPhotos = discovered;
-  renderRibbon();
-  populateStudioManager();
 }
 
 function humanizeFolderTitle(folderSlug) {
@@ -281,18 +211,15 @@ function addFolderPhotoIfMissing(col, src, title) {
   });
 }
 
-async function syncCollectionsFromManifestAndFolders(showAlert = false) {
+function seedFromManifestSync() {
   const manifest = window.COLLECTIONS_MANIFEST || {};
   const baseFolder = (manifest.baseFolder || 'assets/img/collections').replace(/\/+$/, '');
   const manifestCols = Array.isArray(manifest.collections) ? manifest.collections : [];
-  let addedAny = false;
 
-  // Always strip old legacy placeholder collections unless explicitly created manually
   STUDIO_STATE.collections = STUDIO_STATE.collections.filter(
     (c) => !LEGACY_PLACEHOLDER_IDS.has(c.id) || c.manual === true
   );
 
-  // Always register collections declared in COLLECTIONS_MANIFEST first so slider & tabs are never blank
   manifestCols.forEach((entry) => {
     if (!entry || !entry.id) return;
     const actualFolder = entry.folderName || entry.id;
@@ -302,14 +229,132 @@ async function syncCollectionsFromManifestAndFolders(showAlert = false) {
         const cleanFile = String(fname || '').trim();
         if (!cleanFile) return;
         const src = buildAssetSrc(`${baseFolder}/${actualFolder}`, cleanFile);
-        const beforeLen = STUDIO_STATE.photos.length;
         addFolderPhotoIfMissing(col, src, formatTitleFromFilename(cleanFile));
-        if (STUDIO_STATE.photos.length > beforeLen) addedAny = true;
       });
     }
   });
 
-  // Also discover any subfolders & images directly inside assets/img/collections/
+  const featuredFolder = (manifest.featuredFolder || 'assets/img/featured').replace(/\/+$/, '');
+  const manifestFeatured = Array.isArray(manifest.featuredFiles) ? manifest.featuredFiles : [];
+  if (manifestFeatured.length) {
+    STUDIO_STATE.featuredFolderPhotos = manifestFeatured
+      .filter((f) => f && isImageFilename(f))
+      .map((f, idx) => {
+        const src = buildAssetSrc(featuredFolder, f);
+        return {
+          id: `featured-img-${idx}`,
+          title: formatTitleFromFilename(src),
+          category: 'featured',
+          categoryLabel: 'Featured Home',
+          src,
+          featured: true,
+          fromFeaturedFolder: true,
+          order: idx
+        };
+      });
+  }
+
+  const scrollerConfig = window.SCROLLER_FOLDER_CONFIG || {};
+  const scrollerFolder = (scrollerConfig.folder || 'assets/img/scroller').replace(/\/+$/, '');
+  const scrollerFiles = Array.isArray(scrollerConfig.files) ? scrollerConfig.files : [];
+  if (scrollerFiles.length) {
+    STUDIO_STATE.scrollerFolderPhotos = scrollerFiles
+      .filter((f) => f && isImageFilename(f))
+      .map((f, idx) => {
+        const src = buildAssetSrc(scrollerFolder, f);
+        return {
+          id: `scroller-file-${idx}`,
+          title: formatTitleFromFilename(src),
+          category: 'scroller-folder',
+          categoryLabel: 'Scroller Folder',
+          src,
+          featured: true,
+          fromScrollerFolder: true,
+          order: idx
+        };
+      });
+  }
+}
+
+async function discoverFeaturedFolderPhotos() {
+  const manifest = window.COLLECTIONS_MANIFEST || {};
+  const featuredFolder = (manifest.featuredFolder || 'assets/img/featured').replace(/\/+$/, '');
+  const manifestFeatured = Array.isArray(manifest.featuredFiles) ? manifest.featuredFiles : [];
+  const found = [];
+  const seen = new Set();
+
+  const pushFeatured = (raw) => {
+    if (!raw || !isImageFilename(raw)) return;
+    const src = buildAssetSrc(featuredFolder, raw);
+    if (!src || seen.has(src)) return;
+    seen.add(src);
+    found.push({
+      id: `featured-img-${found.length}-${btoa(unescape(encodeURIComponent(src))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 10)}`,
+      title: formatTitleFromFilename(src),
+      category: 'featured',
+      categoryLabel: 'Featured Home',
+      src,
+      featured: true,
+      fromFeaturedFolder: true,
+      order: found.length
+    });
+  };
+
+  manifestFeatured.forEach(pushFeatured);
+  const dirListing = await listDirectoryEntries(featuredFolder);
+  dirListing.files.forEach(pushFeatured);
+
+  if (found.length) {
+    STUDIO_STATE.featuredFolderPhotos = found;
+  }
+  renderHeroSlots();
+}
+
+async function discoverScrollerFolderPhotos() {
+  const folder = (window.SCROLLER_FOLDER_CONFIG && window.SCROLLER_FOLDER_CONFIG.folder) || 'assets/img/scroller';
+  const manifestFiles = Array.isArray(window.SCROLLER_FOLDER_CONFIG && window.SCROLLER_FOLDER_CONFIG.files)
+    ? window.SCROLLER_FOLDER_CONFIG.files
+    : [];
+
+  const discovered = [];
+  const seenSrc = new Set();
+
+  const addFile = (rawName) => {
+    if (!rawName || !isImageFilename(rawName)) return;
+    const src = buildAssetSrc(folder, rawName);
+    if (!src || seenSrc.has(src)) return;
+    seenSrc.add(src);
+    discovered.push({
+      id: `scroller-file-${btoa(unescape(encodeURIComponent(src))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`,
+      title: formatTitleFromFilename(src),
+      category: 'scroller-folder',
+      categoryLabel: 'Scroller Folder',
+      src,
+      featured: true,
+      fromScrollerFolder: true,
+      order: discovered.length
+    });
+  };
+
+  manifestFiles.forEach(addFile);
+  const listing = await listDirectoryEntries(folder);
+  listing.files.forEach(addFile);
+
+  if (discovered.length) {
+    STUDIO_STATE.scrollerFolderPhotos = discovered;
+  }
+  renderRibbon();
+  populateStudioManager();
+}
+
+async function syncCollectionsFromManifestAndFolders(showAlert = false) {
+  const manifest = window.COLLECTIONS_MANIFEST || {};
+  const baseFolder = (manifest.baseFolder || 'assets/img/collections').replace(/\/+$/, '');
+  const manifestCols = Array.isArray(manifest.collections) ? manifest.collections : [];
+  let addedAny = false;
+
+  seedFromManifestSync();
+
   const rootListing = await listDirectoryEntries(baseFolder);
   if (rootListing.dirs.length > 0) {
     const discoveredSlugs = new Set(rootListing.dirs.map((d) => slugifyCategory(d)));
@@ -407,6 +452,511 @@ function handleFolderUpload(event) {
   event.target.value = '';
 }
 
+function loadStudioData() {
+  const defaultCols = Array.isArray(window.DEFAULT_STUDIO_COLLECTIONS) ? window.DEFAULT_STUDIO_COLLECTIONS : [];
+  const defaultPhotos = Array.isArray(window.PORTFOLIO_ITEMS) ? window.PORTFOLIO_ITEMS : [];
+
+  try {
+    const savedCols = JSON.parse(localStorage.getItem(STORAGE_KEYS.collections) || 'null');
+    if (Array.isArray(savedCols)) {
+      STUDIO_STATE.collections = savedCols
+        .filter((c) => !LEGACY_PLACEHOLDER_IDS.has(c.id) || c.manual === true)
+        .map((c, idx) => ({
+          id: c.id || slugifyCategory(c.title),
+          folderName: c.folderName || c.id || slugifyCategory(c.title),
+          title: c.title || humanizeFolderTitle(c.id),
+          subtitle: c.subtitle || 'Open collection photos →',
+          slotLabel: c.slotLabel || `Empty Photo Slot — ${c.id || slugifyCategory(c.title)}`,
+          featured: c.featured !== false,
+          manual: c.manual === true,
+          order: typeof c.order === 'number' ? c.order : idx
+        }));
+    } else {
+      STUDIO_STATE.collections = [...defaultCols];
+    }
+  } catch (e) {
+    STUDIO_STATE.collections = [...defaultCols];
+  }
+
+  try {
+    const savedPhotos = JSON.parse(localStorage.getItem(STORAGE_KEYS.photos) || 'null');
+    if (Array.isArray(savedPhotos)) {
+      STUDIO_STATE.photos = savedPhotos
+        .filter((p) => !LEGACY_PLACEHOLDER_IDS.has(p.category))
+        .map((p, idx) => ({
+          id: p.id || `photo-${idx}-${Date.now()}`,
+          title: p.title || `Photo ${idx + 1}`,
+          category: p.category || 'landscape',
+          categoryLabel: p.categoryLabel || humanizeFolderTitle(p.category || 'landscape'),
+          src: p.src || '',
+          featured: p.featured !== false,
+          order: typeof p.order === 'number' ? p.order : idx
+        }));
+    } else {
+      STUDIO_STATE.photos = [...defaultPhotos];
+    }
+  } catch (e) {
+    STUDIO_STATE.photos = [...defaultPhotos];
+  }
+
+  try {
+    const savedHero = JSON.parse(localStorage.getItem(STORAGE_KEYS.hero) || 'null');
+    STUDIO_STATE.heroIds = Array.isArray(savedHero) ? savedHero : [];
+  } catch (e) {
+    STUDIO_STATE.heroIds = [];
+  }
+
+  seedFromManifestSync();
+  normalizeOrders();
+}
+
+function normalizeOrders() {
+  STUDIO_STATE.collections
+    .sort((a, b) => a.order - b.order)
+    .forEach((c, i) => {
+      c.order = i;
+    });
+  STUDIO_STATE.photos
+    .sort((a, b) => a.order - b.order)
+    .forEach((p, i) => {
+      p.order = i;
+    });
+}
+
+function saveStudioData(rerender = true) {
+  normalizeOrders();
+  try {
+    localStorage.setItem(STORAGE_KEYS.collections, JSON.stringify(STUDIO_STATE.collections));
+  } catch (e) {}
+  try {
+    localStorage.setItem(STORAGE_KEYS.photos, JSON.stringify(STUDIO_STATE.photos));
+  } catch (e) {}
+  try {
+    localStorage.setItem(STORAGE_KEYS.hero, JSON.stringify(STUDIO_STATE.heroIds));
+  } catch (e) {}
+
+  window.PORTFOLIO_ITEMS = getPhotos();
+  if (rerender) {
+    renderAllDynamicViews();
+  }
+}
+
+function getCollections() {
+  return [...STUDIO_STATE.collections].sort((a, b) => a.order - b.order);
+}
+
+function getFeaturedCollections() {
+  return getCollections().filter((c) => c.featured !== false);
+}
+
+function getPhotos() {
+  return [...STUDIO_STATE.photos].sort((a, b) => a.order - b.order);
+}
+
+function getCollectionLabel(categoryId) {
+  const found = STUDIO_STATE.collections.find((c) => c.id === categoryId);
+  return found ? found.title : humanizeFolderTitle(categoryId);
+}
+
+function getCategories() {
+  const seen = new Map();
+  getCollections().forEach((c) => seen.set(c.id, c.title));
+  getPhotos().forEach((p) => {
+    if (!seen.has(p.category)) {
+      seen.set(p.category, p.categoryLabel || getCollectionLabel(p.category));
+    }
+  });
+  return [...seen].map(([id, label]) => ({ id, label }));
+}
+
+function renderHeroSlots() {
+  const featuredFolder = Array.isArray(STUDIO_STATE.featuredFolderPhotos) ? STUDIO_STATE.featuredFolderPhotos : [];
+  const photos = getPhotos();
+  const pool = featuredFolder.length ? featuredFolder : photos;
+
+  const slot1El = document.querySelector('[data-hero-slot="hero-1"]');
+  const slot2El = document.querySelector('[data-hero-slot="hero-2"]');
+  if (!slot1El || !slot2El) return;
+
+  const chosen1 =
+    (STUDIO_STATE.heroIds[0] && pool.find((p) => p.id === STUDIO_STATE.heroIds[0])) ||
+    pool[0] ||
+    null;
+
+  const chosen2 =
+    (STUDIO_STATE.heroIds[1] && pool.find((p) => p.id === STUDIO_STATE.heroIds[1])) ||
+    pool.filter((p) => !chosen1 || p.id !== chosen1.id)[0] ||
+    chosen1 ||
+    null;
+
+  const applySlot = (el, photo, badgeText, defaultCaption) => {
+    const existingImg = el.querySelector('img.hero-dynamic-img');
+    if (existingImg) existingImg.remove();
+    const captionTitle = el.querySelector('.hero-caption-title');
+    const captionTag = el.querySelector('.hero-caption-tag');
+
+    if (photo && photo.src) {
+      const img = document.createElement('img');
+      img.src = photo.src;
+      img.alt = photo.title || badgeText;
+      img.className = 'hero-dynamic-img absolute inset-0 w-full h-full object-cover z-0';
+      el.insertBefore(img, el.firstChild);
+      if (captionTag) captionTag.textContent = photo.fromFeaturedFolder ? 'Featured Folder' : getCollectionLabel(photo.category);
+      if (captionTitle) captionTitle.textContent = photo.title || defaultCaption;
+    } else {
+      if (captionTag) captionTag.textContent = 'Photo Slot Ready';
+      if (captionTitle) captionTitle.textContent = defaultCaption;
+    }
+  };
+
+  applySlot(slot1El, chosen1, 'Hero Slot 01', 'Add images to assets/img/featured/ to feature on home page');
+  applySlot(slot2El, chosen2, 'Hero Slot 02', 'Add a second image to assets/img/featured/');
+}
+
+function renderTabs() {
+  const el = document.getElementById('album-tabs');
+  if (!el) return;
+  const photos = getPhotos();
+  const tab = (id, label, count) => {
+    const on = STUDIO_STATE.filter === id;
+    return `<button onclick="filterAlbum('${esc(id)}')" class="album-tab px-5 py-2.5 rounded-full text-xs sm:text-sm font-display ${
+      on
+        ? 'font-bold bg-[#18241E] text-white shadow-xs'
+        : 'font-medium bg-[#F5F8F6] text-[#55655C] hover:text-[#18241E] border border-[#DCE7E1]'
+    } transition-all">${esc(label)} (${count})</button>`;
+  };
+  el.innerHTML =
+    tab('all', 'All Work', photos.length) +
+    getCategories()
+      .map((c) => tab(c.id, c.label, photos.filter((p) => p.category === c.id).length))
+      .join('');
+}
+
+function setWorkViewMode(mode) {
+  STUDIO_STATE.workViewMode = mode === 'photos' ? 'photos' : 'collections';
+  const title = document.getElementById('active-album-title');
+  if (STUDIO_STATE.workViewMode === 'collections') {
+    STUDIO_STATE.filter = 'all';
+    if (title) title.textContent = 'Collections';
+  } else {
+    const cat = getCategories().find((c) => c.id === STUDIO_STATE.filter);
+    if (title) title.textContent = cat ? cat.label : 'All Photos';
+  }
+  renderGallery();
+}
+
+function openCollectionPhotos(categoryId) {
+  STUDIO_STATE.workViewMode = 'photos';
+  STUDIO_STATE.filter = categoryId || 'all';
+  const cat = getCategories().find((c) => c.id === STUDIO_STATE.filter);
+  const title = document.getElementById('active-album-title');
+  if (title) title.textContent = cat ? cat.label : 'All Photos';
+  renderGallery();
+}
+
+function renderCollectionsOverviewGrid() {
+  const grid = document.getElementById('collections-overview-grid');
+  if (!grid) return;
+
+  if (STUDIO_STATE.workViewMode !== 'collections') {
+    grid.classList.add('hidden');
+    grid.innerHTML = '';
+    return;
+  }
+
+  grid.classList.remove('hidden');
+  const cols = getCollections();
+  const photos = getPhotos();
+
+  if (!cols.length) {
+    grid.innerHTML = '<p class="text-sm text-[#55655C] py-8">No collection folders found in assets/img/collections/.</p>';
+    return;
+  }
+
+  grid.innerHTML = cols
+    .map((col, idx) => {
+      const matching = photos.filter((p) => p.category === col.id);
+      const cover = matching.find((p) => p.featured !== false) || matching[0];
+      const folderPath = `assets/img/collections/${col.folderName || col.id}/`;
+      return `
+        <article onclick="openCollectionPhotos('${esc(col.id)}')"
+          class="group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between">
+          <div class="relative h-52 w-full bg-[#F5F8F6] border-b border-[#DCE7E1] p-4 flex flex-col justify-between overflow-hidden">
+            ${
+              cover && cover.src
+                ? `<img src="${esc(cover.src)}" alt="${esc(col.title)}" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />`
+                : `<div class="absolute inset-0 flex flex-col items-center justify-center px-4 text-center pointer-events-none">
+                     <span class="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-mono font-bold text-[#2D6A4F] uppercase">Collection 0${idx + 1}</span>
+                     <span class="text-[11px] font-mono text-[#55655C] mt-2">${esc(folderPath)}</span>
+                   </div>`
+            }
+            <span class="relative z-10 self-start px-3 py-1 rounded-full bg-white/95 text-[#18241E] border border-[#DCE7E1] text-[11px] font-semibold">
+              ${matching.length} ${matching.length === 1 ? 'Photo' : 'Photos'}
+            </span>
+          </div>
+          <div class="p-5 flex items-center justify-between gap-3 bg-white">
+            <div class="min-w-0">
+              <h3 class="font-display font-bold text-lg text-[#18241E] group-hover:text-[#2D6A4F] transition-colors truncate">${esc(col.title)}</h3>
+              <p class="text-xs text-[#55655C] mt-1">View collection photos →</p>
+            </div>
+            <span class="text-[#55655C] group-hover:text-[#2D6A4F] font-bold text-base">↗</span>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+function renderGallery() {
+  const colsBtn = document.getElementById('view-mode-collections-btn');
+  const photosBtn = document.getElementById('view-mode-photos-btn');
+  if (colsBtn && photosBtn) {
+    const isCols = STUDIO_STATE.workViewMode === 'collections';
+    colsBtn.className = isCols
+      ? 'px-5 py-2 rounded-full text-xs sm:text-sm font-display font-bold bg-forest text-white transition-all'
+      : 'px-5 py-2 rounded-full text-xs sm:text-sm font-display font-medium text-forest-muted hover:text-forest transition-all';
+    photosBtn.className = !isCols
+      ? 'px-5 py-2 rounded-full text-xs sm:text-sm font-display font-bold bg-forest text-white transition-all'
+      : 'px-5 py-2 rounded-full text-xs sm:text-sm font-display font-medium text-forest-muted hover:text-forest transition-all';
+  }
+
+  renderCollectionsOverviewGrid();
+
+  const grid = document.getElementById('gallery-masonry');
+  if (!grid) return;
+
+  if (STUDIO_STATE.workViewMode === 'collections') {
+    grid.classList.add('hidden');
+    grid.innerHTML = '';
+    STUDIO_STATE.visible = [];
+    renderTabs();
+    return;
+  }
+
+  grid.classList.remove('hidden');
+  const photos = getPhotos();
+  STUDIO_STATE.visible =
+    STUDIO_STATE.filter === 'all' ? photos : photos.filter((p) => p.category === STUDIO_STATE.filter);
+
+  if (!STUDIO_STATE.visible.length) {
+    const activeLabel = STUDIO_STATE.filter === 'all' ? 'All Photos' : getCollectionLabel(STUDIO_STATE.filter);
+    const activeFolder = STUDIO_STATE.filter === 'all' ? 'landscape' : STUDIO_STATE.filter;
+    grid.innerHTML = `<p class="text-[#55655C] text-sm py-12">No photos in ${esc(activeLabel)} yet — add photos in Manage Studio or place images in assets/img/collections/${esc(activeFolder)}/.</p>`;
+  } else {
+    grid.innerHTML = STUDIO_STATE.visible
+      .map(
+        (p, i) => `
+      <figure class="masonry-item group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1]" onclick="openLightbox(${i})">
+        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.03]" />
+        <figcaption class="p-4">
+          <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">${esc(p.categoryLabel || getCollectionLabel(p.category))}</span>
+          <p class="font-display font-bold text-sm text-[#18241E] mt-0.5">${esc(p.title)}</p>
+        </figcaption>
+      </figure>`
+      )
+      .join('');
+  }
+  renderTabs();
+}
+
+function filterAlbum(id) {
+  STUDIO_STATE.workViewMode = 'photos';
+  STUDIO_STATE.filter = id;
+  const cat = getCategories().find((c) => c.id === id);
+  const title = document.getElementById('active-album-title');
+  if (title) title.textContent = cat ? cat.label : 'All Photos';
+  renderGallery();
+}
+
+function nudgeFeaturedSlider(dir) {
+  const scroller = document.getElementById('featured-albums-scroller');
+  if (!scroller) return;
+  const step = 314;
+  scroller.scrollBy({ left: dir * step, behavior: 'smooth' });
+}
+
+function openFeaturedAlbum(categoryId) {
+  switchPage('work');
+  setTimeout(() => {
+    openCollectionPhotos(categoryId);
+  }, 60);
+}
+
+function renderFeaturedAlbums() {
+  const scroller = document.getElementById('featured-albums-scroller');
+  if (!scroller) return;
+  const photos = getPhotos();
+  const featuredCols = getFeaturedCollections();
+
+  if (!featuredCols.length) {
+    scroller.innerHTML =
+      '<p class="text-sm text-[#55655C] py-6">No featured collections active. Open Manage Studio to feature or add a collection.</p>';
+    return;
+  }
+
+  scroller.innerHTML = featuredCols.map((card, idx) => {
+    const matching = photos.filter((p) => p.category === card.id);
+    const countLabel = `Album 0${idx + 1} • ${matching.length} ${matching.length === 1 ? 'Photo' : 'Photos'}`;
+    const coverPhoto = matching.find((p) => p.featured !== false) || matching[0];
+    const slotText = card.slotLabel || `Empty Photo Slot — ${card.id}`;
+
+    return `
+      <article onclick="openFeaturedAlbum('${esc(card.id)}')"
+        class="collection-card snap-start shrink-0 w-72 sm:w-80 lg:w-[290px] h-[356px] group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between">
+        <div class="relative h-56 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col justify-between p-4 overflow-hidden">
+          ${
+            coverPhoto && coverPhoto.src
+              ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />`
+              : `<div class="absolute inset-0 flex flex-col items-center justify-center px-4 text-center pointer-events-none">
+                   <span class="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-mono font-bold text-[#2D6A4F] uppercase">Frame Slot 0${idx + 1}</span>
+                   <span class="text-[11px] font-mono text-[#55655C] mt-2 line-clamp-1">${esc(slotText)}</span>
+                 </div>`
+          }
+          <span class="relative z-10 self-start px-3 py-1 rounded-full bg-white/95 text-[#18241E] border border-[#DCE7E1] text-[11px] font-semibold tracking-wide">
+            ${esc(countLabel)}
+          </span>
+        </div>
+        <div class="p-5 h-[132px] bg-white flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="font-display font-bold text-base text-[#18241E] group-hover:text-[#2D6A4F] transition-colors truncate">
+              ${esc(card.title)}
+            </h3>
+            <p class="text-xs text-[#55655C] mt-1">${esc(card.subtitle || 'Open full gallery →')}</p>
+          </div>
+          <span class="shrink-0 text-[#55655C] group-hover:text-[#2D6A4F] font-bold text-base leading-none transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+            ↗
+          </span>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function getScrollerSourcePhotos() {
+  const folderPhotos = Array.isArray(STUDIO_STATE.scrollerFolderPhotos) ? STUDIO_STATE.scrollerFolderPhotos : [];
+  const studioPhotos = getPhotos();
+  const srcFilter = STUDIO_STATE.scrollerSourceFilter || 'folder';
+
+  if (srcFilter === 'folder') {
+    return folderPhotos.length ? folderPhotos : studioPhotos;
+  }
+  if (srcFilter === 'all') {
+    return [...folderPhotos, ...studioPhotos];
+  }
+  return studioPhotos.filter((p) => p.category === srcFilter);
+}
+
+function renderRibbon() {
+  const track = document.getElementById('horizontal-scroll-track');
+  if (!track) return;
+  const photos = getScrollerSourcePhotos();
+
+  if (!photos.length) {
+    const slots = RIBBON_FRAME_LABELS.map((label, idx) => {
+      const n = idx + 1;
+      const numStr = n < 10 ? `0${n}` : `${n}`;
+      return `
+        <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[380px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1">
+          <div class="h-64 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col items-center justify-center p-4 text-center">
+            <span class="px-2.5 py-0.5 rounded-full bg-white text-[#18241E] text-[10px] font-mono font-bold border border-[#DCE7E1]">Frame ${numStr}</span>
+            <span class="text-[11px] text-[#55655C] mt-2">${esc(label)}</span>
+          </div>
+          <div class="p-4 h-[116px] bg-white flex flex-col justify-center">
+            <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">Frame ${numStr} • assets/img/scroller/</span>
+            <p class="font-display font-bold text-sm text-[#18241E] mt-0.5 truncate">${esc(label)}</p>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    track.innerHTML = `${slots}${slots}`;
+    return;
+  }
+
+  const featuredPhotos = photos.filter((p) => p.featured !== false);
+  const nonFeatured = photos.filter((p) => p.featured === false);
+  const orderedPhotos = [...featuredPhotos, ...nonFeatured];
+
+  const minCardsPerHalf = 6;
+  const repeatsPerHalf = Math.max(1, Math.ceil(minCardsPerHalf / Math.max(1, orderedPhotos.length)));
+  const halfCyclePhotos = [];
+  for (let r = 0; r < repeatsPerHalf; r++) {
+    for (let i = 0; i < orderedPhotos.length; i++) {
+      halfCyclePhotos.push(orderedPhotos[i]);
+    }
+  }
+
+  const singleCycleHtml = halfCyclePhotos.map((p, idx) => {
+    const numStr = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
+    const colName = p.categoryLabel || getCollectionLabel(p.category);
+    return `
+      <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[380px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white cursor-pointer flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1" onclick="openLightboxById('${esc(p.id)}')">
+        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-64 shrink-0 object-cover border-b border-[#DCE7E1]" />
+        <div class="p-4 h-[116px] bg-white flex flex-col justify-center">
+          <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">Frame ${numStr} • ${esc(colName)}</span>
+          <p class="font-display font-bold text-sm text-[#18241E] mt-0.5 truncate">${esc(p.title)}</p>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  track.innerHTML = `${singleCycleHtml}${singleCycleHtml}`;
+}
+
+function renderAllDynamicViews() {
+  renderHeroSlots();
+  renderRibbon();
+  renderFeaturedAlbums();
+  renderGallery();
+  populateStudioManager();
+}
+
+function toggleStudioManager(show) {
+  const modal = document.getElementById('studio-manager-modal');
+  if (!modal) return;
+  if (show) {
+    populateStudioManager();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  } else {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
+function setScrollerSourceFilter(val) {
+  STUDIO_STATE.scrollerSourceFilter = val || 'folder';
+  renderRibbon();
+  populateStudioManager();
+}
+
+function getCollectionFolderPath(categoryId) {
+  const cleanId = slugifyCategory(categoryId || 'landscape');
+  return `assets/img/collections/${cleanId}/`;
+}
+
+function syncCollectionFolderHint() {
+  const colEl = document.getElementById('mgr-photo-collection');
+  const pathEl = document.getElementById('mgr-collection-folder-path');
+  const colId = (colEl && colEl.value) || (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'landscape';
+  if (pathEl) {
+    pathEl.textContent = getCollectionFolderPath(colId);
+  }
+}
+
+function useCollectionFolderPath() {
+  const colEl = document.getElementById('mgr-photo-collection');
+  const urlEl = document.getElementById('mgr-photo-url');
+  const titleEl = document.getElementById('mgr-photo-title');
+  const colId = (colEl && colEl.value) || (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'landscape';
+  const baseFolder = getCollectionFolderPath(colId);
+  const rawSlug = slugifyCategory((titleEl && titleEl.value) || 'photo-01');
+  if (urlEl) {
+    urlEl.value = `${baseFolder}${rawSlug}.jpg`;
+    urlEl.focus();
+  }
+}
+
 function populateStudioManager() {
   const cols = getCollections();
   const photos = getPhotos();
@@ -420,19 +970,19 @@ function populateStudioManager() {
     if (currentVal && cols.some((c) => c.id === currentVal)) {
       photoColSelect.value = currentVal;
     }
-  }
     photoColSelect.onchange = syncCollectionFolderHint;
     syncCollectionFolderHint();
+  }
 
   const scrollerSrcSelect = document.getElementById('mgr-scroller-source');
   if (scrollerSrcSelect) {
     const folderCount = (STUDIO_STATE.scrollerFolderPhotos || []).length;
     const allCount = folderCount + photos.length;
     scrollerSrcSelect.innerHTML =
-      `<option value="all">All Scroller + Gallery Photos (${allCount})</option>` +
       `<option value="folder">Scroller Folder: assets/img/scroller/ (${folderCount})</option>` +
+      `<option value="all">All Scroller + Gallery Photos (${allCount})</option>` +
       cols.map((c) => `<option value="${esc(c.id)}">Collection: ${esc(c.title)} (${photos.filter((p) => p.category === c.id).length})</option>`).join('');
-    scrollerSrcSelect.value = STUDIO_STATE.scrollerSourceFilter || 'all';
+    scrollerSrcSelect.value = STUDIO_STATE.scrollerSourceFilter || 'folder';
   }
 
   const colListEl = document.getElementById('mgr-collections-list');
@@ -499,7 +1049,7 @@ function handleAddCollection(e) {
   e.preventDefault();
   const titleInput = document.getElementById('mgr-new-col-title');
   const subInput = document.getElementById('mgr-new-col-sub');
-  const title = (titleInput && titleInput.value || '').trim();
+  const title = ((titleInput && titleInput.value) || '').trim();
   if (!title) return;
 
   const baseId = slugifyCategory(title);
@@ -511,8 +1061,9 @@ function handleAddCollection(e) {
 
   STUDIO_STATE.collections.push({
     id,
+    folderName: id,
     title,
-    subtitle: (subInput && subInput.value.trim()) || 'Open full gallery →',
+    subtitle: (subInput && subInput.value.trim()) || 'Open collection photos →',
     slotLabel: `Empty Photo Slot — ${id}`,
     featured: true,
     manual: true,
@@ -580,7 +1131,7 @@ function handleAddPhoto(e) {
   const fileEl = document.getElementById('mgr-photo-file');
   const featEl = document.getElementById('mgr-photo-featured');
 
-  const category = colEl ? colEl.value : (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'portraits-graduation';
+  const category = colEl ? colEl.value : (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'landscape';
   const categoryLabel = getCollectionLabel(category);
   const title = (titleEl && titleEl.value.trim()) || 'Studio Frame';
   const featured = featEl ? featEl.checked : true;
@@ -664,8 +1215,9 @@ function importStudioJSON(event) {
       if (Array.isArray(parsed.collections) && parsed.collections.length) {
         STUDIO_STATE.collections = parsed.collections.map((c, idx) => ({
           id: c.id || slugifyCategory(c.title),
-          title: c.title || c.id,
-          subtitle: c.subtitle || 'Open full gallery →',
+          folderName: c.folderName || c.id || slugifyCategory(c.title),
+          title: c.title || humanizeFolderTitle(c.id),
+          subtitle: c.subtitle || 'Open collection photos →',
           slotLabel: c.slotLabel || `Empty Photo Slot — ${c.id || slugifyCategory(c.title)}`,
           featured: c.featured !== false,
           order: typeof c.order === 'number' ? c.order : idx
@@ -675,7 +1227,7 @@ function importStudioJSON(event) {
         STUDIO_STATE.photos = parsed.photos.map((p, idx) => ({
           id: p.id || `photo-${idx}-${Date.now()}`,
           title: p.title || `Frame ${idx + 1}`,
-          category: p.category || (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'portraits-graduation',
+          category: p.category || 'landscape',
           categoryLabel: p.categoryLabel || '',
           src: p.src || '',
           featured: p.featured !== false,
