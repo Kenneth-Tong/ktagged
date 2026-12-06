@@ -1,7 +1,5 @@
 function startContinuousScrollEngine() {
   let ticking = false;
-  let autoDriftPx = 0;
-  let lastTimestamp = null;
 
   function applyRibbonTransform() {
     const ribbonSection = document.getElementById('scroll-ribbon-section');
@@ -16,23 +14,12 @@ function startContinuousScrollEngine() {
     let scrollShift = 0;
     if (rect.top < viewportH && rect.bottom > 0) {
       const sectionProgress = Math.max(0, (viewportH - rect.top) / (viewportH + rect.height));
-      // Very slow scroll multiplier (0.025 of halfWidth across the entire section scroll)
-      scrollShift = sectionProgress * halfWidth * 0.006;
+      // Faster scroll-only shift across the section
+      scrollShift = sectionProgress * halfWidth * 0.35;
     }
 
-    const totalShift = (scrollShift + autoDriftPx) % halfWidth;
-    ribbonTrack.style.transform = `translate3d(${(-totalShift).toFixed(2)}px, 0, 0)`;
-  }
-
-  function stepSlowDrift(timestamp) {
-    if (lastTimestamp !== null) {
-      const dtSec = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
-      // Very slow continuous glide (~14 pixels per second)
-      autoDriftPx += dtSec * 3.5;
-    }
-    lastTimestamp = timestamp;
-    applyRibbonTransform();
-    window.requestAnimationFrame(stepSlowDrift);
+    const wrappedShift = scrollShift % halfWidth;
+    ribbonTrack.style.transform = `translate3d(${(-wrappedShift).toFixed(2)}px, 0, 0)`;
   }
 
   function updateScrollEffects() {
@@ -57,8 +44,6 @@ function startContinuousScrollEngine() {
     const homePage = document.getElementById('page-home');
     const homeActive = homePage && homePage.classList.contains('active');
     if (homeActive) {
-      const viewportH = window.innerHeight;
-
       document.querySelectorAll('.parallax-el').forEach((el) => {
         const speed = parseFloat(el.getAttribute('data-speed') || '0');
         const yOffset = scrollY * speed;
@@ -66,19 +51,6 @@ function startContinuousScrollEngine() {
       });
 
       applyRibbonTransform();
-
-      const albumsStrip = document.getElementById('featured-albums-strip');
-      if (albumsStrip) {
-        const rect = albumsStrip.getBoundingClientRect();
-        if (rect.top < viewportH && rect.bottom > 0) {
-          const centeredRatio = (viewportH * 0.5 - (rect.top + rect.height * 0.5)) / viewportH;
-          albumsStrip.querySelectorAll('.collection-card').forEach((card, i) => {
-            const direction = i % 2 === 0 ? 1 : -1;
-            const driftX = centeredRatio * 10 * direction;
-            card.style.transform = `translate3d(${driftX.toFixed(1)}px, 0, 0)`;
-          });
-        }
-      }
     }
 
     ticking = false;
@@ -93,7 +65,6 @@ function startContinuousScrollEngine() {
 
   window.addEventListener('resize', updateScrollEffects, { passive: true });
   updateScrollEffects();
-  window.requestAnimationFrame(stepSlowDrift);
 }
 
 function setupScrollObserver() {
