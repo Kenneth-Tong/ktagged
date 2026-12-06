@@ -67,7 +67,9 @@ const slugifyCategory = (text) =>
     .replace(/^-+|-+$/g, '') || `collection-${Date.now()}`;
 
 function formatTitleFromFilename(filename) {
-  const clean = String(filename || '').split('/').pop().replace(/\.[a-z0-9]+$/i, '');
+  let raw = String(filename || '').split('/').pop();
+  try { raw = decodeURIComponent(raw); } catch (e) { raw = raw.replace(/%20/g, ' '); }
+  const clean = raw.replace(/\.[a-z0-9]+$/i, '');
   return clean
     .replace(/[-_]+/g, ' ')
     .replace(/\b\w/g, (m) => m.toUpperCase())
@@ -1173,13 +1175,13 @@ function renderRibbon() {
       const numStr = n < 10 ? `0${n}` : `${n}`;
       return `
         <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[380px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1">
-          <div class="h-64 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col items-center justify-center p-4 text-center">
+          <div class="h-[316px] w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col items-center justify-center p-4 text-center">
             <span class="px-2.5 py-0.5 rounded-full bg-white text-[#18241E] text-[10px] font-mono font-bold border border-[#DCE7E1]">Frame ${numStr}</span>
             <span class="text-[11px] text-[#55655C] mt-2">${esc(label)}</span>
           </div>
-          <div class="p-4 h-[116px] bg-white flex flex-col justify-center">
-            <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">Frame ${numStr} • assets/img/scroller/</span>
-            <p class="font-display font-bold text-sm text-[#18241E] mt-0.5 truncate">${esc(label)}</p>
+          <div class="px-4 py-2.5 h-[64px] bg-white flex flex-col justify-center">
+            <span class="text-[9px] uppercase tracking-wider text-[#2D6A4F] font-bold leading-tight">Frame ${numStr} • assets/img/scroller/</span>
+            <p class="font-display font-bold text-xs sm:text-sm text-[#18241E] truncate leading-snug">${esc(label)}</p>
           </div>
         </div>
       `;
@@ -1209,10 +1211,10 @@ function renderRibbon() {
       : (p.categoryLabel || getCollectionLabel(p.category));
     return `
       <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[380px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white cursor-pointer flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1" onclick="openLightboxById('${esc(p.id)}')">
-        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-64 shrink-0 object-cover border-b border-[#DCE7E1]" />
-        <div class="p-4 h-[116px] bg-white flex flex-col justify-center">
-          <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">Frame ${numStr} • ${esc(colName)}</span>
-          <p class="font-display font-bold text-sm text-[#18241E] mt-0.5 truncate">${esc(p.title)}</p>
+        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-[316px] shrink-0 object-cover border-b border-[#DCE7E1]" />
+        <div class="px-4 py-2.5 h-[64px] bg-white flex flex-col justify-center">
+          <span class="text-[9px] uppercase tracking-wider text-[#2D6A4F] font-bold leading-tight">Frame ${numStr} • ${esc(colName)}</span>
+          <p class="font-display font-bold text-xs sm:text-sm text-[#18241E] truncate leading-snug">${esc(p.title)}</p>
         </div>
       </div>
     `;

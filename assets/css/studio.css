@@ -2,3 +2,11 @@
 html { scroll-behavior: smooth; }
 .page-section { display: none; }
 .page-section.active { display: block; }
+
+#horizontal-scroll-track {
+  will-change: transform;
+}
+
+.collection-card {
+  will-change: transform;
+}
