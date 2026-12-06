@@ -15,6 +15,7 @@ function initApp() {
     dateInput.value = upcoming.toISOString().split('T')[0];
   }
 
+  if (typeof syncCollectionsFromManifestAndFolders === 'function') syncCollectionsFromManifestAndFolders(false);
   renderAllDynamicViews();
   if (typeof discoverScrollerFolderPhotos === 'function') discoverScrollerFolderPhotos();
   updateInquiryUI();

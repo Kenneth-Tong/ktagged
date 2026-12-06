@@ -293,20 +293,33 @@
           <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-sage-border">
             <div>
               <span class="text-xs font-bold uppercase tracking-[0.2em] text-forest-accent">Curated Portfolio</span>
-              <h1 id="active-album-title" class="font-display font-extrabold text-3xl sm:text-5xl text-forest mt-2">All Work</h1>
+              <h1 id="active-album-title" class="font-display font-extrabold text-3xl sm:text-5xl text-forest mt-2">Collections</h1>
               <p id="active-album-desc" class="text-sm sm:text-base text-forest-muted mt-2 max-w-2xl">
-                Complete showcase across portraits, editorial headshots, and live Philadelphia events.
+                Select a collection like Landscape to view its photos, or switch to the Photos tab to browse all photos directly.
               </p>
             </div>
             <button type="button" onclick="toggleStudioManager(true)" class="self-start lg:self-auto px-5 py-2.5 rounded-full bg-white hover:bg-sage-tint border border-sage-border text-forest font-display font-bold text-xs sm:text-sm transition-colors">
               + Add Photos &amp; Collections
             </button>
           </div>
-          <div id="album-tabs" class="flex flex-wrap items-center gap-2.5 pt-6"></div>
+          <div class="pt-6 space-y-4">
+            <div class="inline-flex p-1 rounded-full bg-white border border-sage-border shadow-2xs" role="tablist" aria-label="View Mode">
+              <button type="button" id="view-mode-collections-btn" onclick="setWorkViewMode('collections')"
+                class="px-5 py-2 rounded-full text-xs sm:text-sm font-display font-bold bg-forest text-white transition-all">
+                Collections
+              </button>
+              <button type="button" id="view-mode-photos-btn" onclick="setWorkViewMode('photos')"
+                class="px-5 py-2 rounded-full text-xs sm:text-sm font-display font-medium text-forest-muted hover:text-forest transition-all">
+                Photos
+              </button>
+            </div>
+            <div id="album-tabs" class="flex flex-wrap items-center gap-2.5"></div>
+          </div>
         </div>
       </div>
 
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-20">
+        <div id="collections-overview-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"></div>
         <div id="gallery-masonry" class="masonry-grid"></div>
       </div>
     </section>
@@ -721,6 +734,7 @@
   </div>
 
   <script src="assets/js/scroller-manifest.js"></script>
+  <script src="assets/js/collections-manifest.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/navigation.js"></script>
   <script src="assets/js/scroll-engine.js"></script>
