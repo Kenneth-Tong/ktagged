@@ -104,3 +104,89 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') navigateLightbox(-1);
   if (e.key === 'ArrowRight') navigateLightbox(1);
 });
+
+const FEATURED_ALBUM_CARDS = [
+  {
+    badge: 'Album 01 • 0 Photos',
+    category: 'portraits-graduation',
+    title: 'Portraits & Graduation',
+    subtitle: 'Open full gallery →',
+    slotLabel: 'Empty Photo Slot — Upload to assets/img/portfolio/portraits-graduation/'
+  },
+  {
+    badge: 'Album 02 • 0 Photos',
+    category: 'headshots-editorial',
+    title: 'Studio & Executive Headshots',
+    subtitle: 'Open full gallery →',
+    slotLabel: 'Empty Photo Slot — Upload to assets/img/portfolio/headshots-editorial/'
+  },
+  {
+    badge: 'Album 03 • 0 Photos',
+    category: 'events-athletics',
+    title: 'Events & Athletics',
+    subtitle: 'Open full gallery →',
+    slotLabel: 'Empty Photo Slot — Upload to assets/img/portfolio/events-athletics/'
+  },
+  {
+    badge: 'Album 04 • 0 Photos',
+    category: 'city-scenic-editorial',
+    title: 'City & Scenic Editorial',
+    subtitle: 'Open full gallery →',
+    slotLabel: 'Empty Photo Slot — Upload to assets/img/portfolio/city-scenic-editorial/'
+  }
+];
+
+function scrollFeaturedAlbums(dir) {
+  const scroller = document.getElementById('featured-albums-scroller');
+  if (!scroller) return;
+  const step = Math.max(300, Math.round(scroller.clientWidth * 0.65));
+  scroller.scrollBy({ left: dir * step, behavior: 'smooth' });
+}
+
+function openFeaturedAlbum(categoryId) {
+  switchPage('work');
+  setTimeout(() => {
+    filterAlbum(categoryId);
+  }, 60);
+}
+
+function renderFeaturedAlbums() {
+  const scroller = document.getElementById('featured-albums-scroller');
+  if (!scroller) return;
+  const photos = getPhotos();
+
+  scroller.innerHTML = FEATURED_ALBUM_CARDS.map((card, idx) => {
+    const matching = photos.filter((p) => p.category === card.category);
+    const countLabel = `Album 0${idx + 1} • ${matching.length} ${matching.length === 1 ? 'Photo' : 'Photos'}`;
+    const coverPhoto = matching[0];
+
+    return `
+      <article onclick="openFeaturedAlbum('${esc(card.category)}')"
+        class="snap-start shrink-0 w-[85%] sm:w-[46%] lg:w-[31.8%] group cursor-pointer rounded-3xl overflow-hidden bg-alabaster-card border border-espresso/10 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col">
+        <div class="relative h-56 sm:h-60 w-full bg-alabaster-warm flex flex-col justify-between p-4 overflow-hidden">
+          ${coverPhoto
+            ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />`
+            : `<div class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
+                 <span class="text-[11px] font-mono uppercase tracking-wider text-espresso-muted">${esc(card.slotLabel)}</span>
+               </div>`
+          }
+          <span class="relative z-10 self-start px-3 py-1 rounded-full bg-espresso/85 text-alabaster text-[11px] font-semibold tracking-wide">
+            ${esc(countLabel)}
+          </span>
+          <span></span>
+        </div>
+        <div class="p-5 bg-alabaster-card flex items-end justify-between gap-3">
+          <div>
+            <h3 class="font-display font-bold text-base sm:text-lg text-espresso group-hover:text-terracotta transition-colors">
+              ${esc(card.title)}
+            </h3>
+            <p class="text-xs text-espresso-muted mt-1">${esc(card.subtitle)}</p>
+          </div>
+          <span class="text-espresso-muted group-hover:text-terracotta font-bold text-base leading-none transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+            ↗
+          </span>
+        </div>
+      </article>
+    `;
+  }).join('');
+}

@@ -43,18 +43,11 @@
 <header id="main-header" class="sticky top-0 z-40 bg-alabaster/90 backdrop-blur-md border-b border-espresso/10 transition-all duration-300">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16 sm:h-20">
-      <button onclick="switchPage('home')" class="flex items-center gap-3.5 text-left group focus:outline-none">
-        <div class="w-10 h-10 rounded-full bg-espresso text-alabaster flex items-center justify-center font-editorial italic font-bold text-lg tracking-tight shadow-sm group-hover:bg-terracotta transition-colors duration-300">
-          KT
-        </div>
-        <div>
-          <span class="block font-display font-extrabold text-base sm:text-lg tracking-[0.14em] text-espresso leading-none">
-            K.TAGGED
-          </span>
-          <span class="block text-[10px] font-medium uppercase tracking-[0.22em] text-espresso-muted mt-1">
-            Photography Studio
-          </span>
-        </div>
+      <button onclick="switchPage('home')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <span class="w-2.5 h-2.5 rounded-full bg-terracotta shrink-0"></span>
+        <span class="font-display font-extrabold text-sm sm:text-base tracking-[0.16em] text-espresso leading-none uppercase">
+          K.TAGGED
+        </span>
       </button>
 
       <nav class="hidden md:flex items-center space-x-2" aria-label="Primary Navigation">
@@ -73,9 +66,8 @@
       </nav>
 
       <div class="flex items-center gap-2.5 sm:gap-3">
-        <button onclick="switchPage('booking')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-espresso hover:bg-terracotta text-alabaster text-xs sm:text-sm font-semibold shadow-sm transition-all duration-300 hover:-translate-y-0.5">
-          <span>Book a Session</span>
-          <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
+        <button onclick="switchPage('booking')" class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-espresso hover:bg-terracotta text-alabaster text-xs sm:text-sm font-semibold shadow-sm transition-all duration-300 hover:-translate-y-0.5">
+          Inquire Now
         </button>
 
         <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="md:hidden p-2.5 rounded-full text-espresso hover:bg-alabaster-warm focus:outline-none" aria-label="Toggle Menu">
@@ -107,50 +99,87 @@
     <section id="page-home" class="page-section active">
       <!-- ===================== EDIT HERE: HOME: HERO (main headline + intro text) ===================== -->
 <div id="slot-home-01-hero">
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:pt-16 sm:pb-24">
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-    <div class="lg:col-span-7 space-y-6 reveal-up">
-      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-terracotta-soft border border-terracotta/20 text-terracotta-dark text-xs font-bold uppercase tracking-widest">
-        <span class="w-2 h-2 rounded-full bg-terracotta"></span>
-        <span>Philadelphia, PA • On-Location &amp; Studio</span>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 sm:pb-20">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+    <div class="lg:col-span-6 space-y-6 reveal-up">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-terracotta-soft border border-terracotta/25 text-terracotta-dark text-[11px] font-bold uppercase tracking-[0.14em]">
+        <span>K.TAGGED PHOTOGRAPHY STUDIO • PHILADELPHIA</span>
       </div>
-      <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-espresso tracking-tight leading-[1.06]">
-        Editorial portraits &amp; <span class="font-editorial italic font-semibold text-terracotta">timeless visual stories</span> crafted with intention.
+      <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-[3.45rem] text-espresso tracking-tight leading-[1.05]">
+        Clean, natural portraits <span class="font-editorial italic font-semibold text-terracotta">&amp; timeless campus stories.</span>
       </h1>
-      <p class="text-base sm:text-lg text-espresso-muted max-w-2xl leading-relaxed">
-        Kenneth Tong Photography — specializing in graduation milestones across UPenn &amp; Drexel, executive &amp; ERAS headshots, and live Philadelphia events.
+      <p class="text-sm sm:text-base text-espresso-muted max-w-xl leading-relaxed">
+        Editorial headshots, graduation milestones, and live event coverage crafted with crisp natural light and fast turnaround.
       </p>
-      <div class="flex flex-wrap items-center gap-3.5 pt-2">
-        <button onclick="switchPage('work')" class="px-7 py-3.5 rounded-full bg-espresso hover:bg-terracotta text-alabaster font-display font-bold text-sm shadow-md transition-all duration-300 hover:-translate-y-0.5">
-          Explore Selected Work
+      <div class="flex flex-wrap items-center gap-3.5 pt-1">
+        <button onclick="switchPage('booking')" class="px-6 py-3.5 rounded-full bg-espresso hover:bg-terracotta text-alabaster font-display font-bold text-xs sm:text-sm shadow-sm transition-all duration-300">
+          Book a Session
         </button>
-        <button onclick="switchPage('booking')" class="px-7 py-3.5 rounded-full bg-alabaster-warm hover:bg-terracotta-soft text-espresso font-display font-bold text-sm border border-espresso/15 transition-colors">
-          Check Availability &amp; Rates
+        <button onclick="switchPage('work')" class="px-6 py-3.5 rounded-full bg-alabaster-card hover:bg-alabaster-warm text-espresso font-display font-bold text-xs sm:text-sm border border-espresso/15 transition-colors">
+          Explore Collections
         </button>
       </div>
     </div>
 
-    <div class="lg:col-span-5 reveal-scale">
-      <div class="relative rounded-[2.25rem] overflow-hidden shadow-2xl border border-espresso/10 bg-alabaster-card parallax-el" data-speed="-0.03">
-        <img
-          src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1000&q=85"
-          alt="Locust Walk Commencement Portrait"
-          class="w-full h-[420px] sm:h-[480px] object-cover"
-        />
-        <div class="absolute bottom-4 left-4 right-4 p-4 rounded-2xl bg-espresso/85 backdrop-blur-md text-alabaster flex items-center justify-between">
-          <div>
-            <p class="text-[11px] uppercase tracking-widest text-gold font-bold">Featured Series</p>
-            <p class="font-display font-bold text-sm">Locust Walk Golden Hour</p>
+    <div class="lg:col-span-6 reveal-scale">
+      <div class="grid grid-cols-12 gap-4 items-center">
+        <!-- Hero Photo Slot 01 (Tall Left Frame - upload photo or wire via data-hero-slot="hero-1") -->
+        <div data-hero-slot="hero-1" class="col-span-7 relative rounded-3xl overflow-hidden border border-espresso/10 bg-alabaster-warm h-[360px] sm:h-[420px] flex flex-col justify-between p-5 parallax-el" data-speed="-0.02">
+          <span class="self-start px-3 py-1 rounded-full bg-alabaster-card/90 text-espresso text-[10px] font-mono font-bold uppercase tracking-wider border border-espresso/10">
+            Hero Slot 01
+          </span>
+          <div class="rounded-2xl bg-alabaster-card/95 border border-espresso/10 p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta-dark">Photo Slot Ready</p>
+            <p class="font-display font-bold text-xs text-espresso mt-0.5">Drop image to populate featured frame</p>
           </div>
-          <button onclick="switchPage('work')" class="px-3.5 py-1.5 rounded-full bg-terracotta text-white text-xs font-bold hover:bg-terracotta-dark transition-colors">
-            View Gallery →
-          </button>
+        </div>
+
+        <!-- Hero Photo Slot 02 (Offset Right Frame - upload photo or wire via data-hero-slot="hero-2") -->
+        <div data-hero-slot="hero-2" class="col-span-5 relative rounded-3xl overflow-hidden border border-espresso/10 bg-alabaster-warm h-[280px] sm:h-[320px] flex flex-col justify-between p-4 parallax-el" data-speed="0.02">
+          <span class="self-start px-2.5 py-1 rounded-full bg-alabaster-card/90 text-espresso text-[10px] font-mono font-bold uppercase tracking-wider border border-espresso/10">
+            Hero Slot 02
+          </span>
+          <div class="rounded-2xl bg-alabaster-card/95 border border-espresso/10 p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta-dark">Photo Slot Ready</p>
+            <p class="font-display font-bold text-xs text-espresso mt-0.5">Secondary story frame</p>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </div>
 
+<!-- SIDE-SCROLL COLLECTIONS / FEATURED ALBUMS STRIP -->
+<div id="featured-albums-strip" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 reveal-up">
+    <div>
+      <div class="inline-flex items-center px-3 py-1 rounded-full bg-terracotta-soft border border-terracotta/25 text-terracotta-dark text-[10px] font-bold uppercase tracking-[0.16em]">
+        SIDE-SCROLL COLLECTIONS
+      </div>
+      <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-espresso mt-2">
+        Featured Albums
+      </h2>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button type="button" onclick="scrollFeaturedAlbums(-1)" aria-label="Scroll featured albums left"
+        class="w-10 h-10 rounded-full bg-alabaster-card hover:bg-alabaster-warm border border-espresso/15 text-espresso flex items-center justify-center text-sm font-bold transition-colors">
+        ←
+      </button>
+      <button type="button" onclick="scrollFeaturedAlbums(1)" aria-label="Scroll featured albums right"
+        class="w-10 h-10 rounded-full bg-alabaster-card hover:bg-alabaster-warm border border-espresso/15 text-espresso flex items-center justify-center text-sm font-bold transition-colors">
+        →
+      </button>
+      <button type="button" onclick="switchPage('work')"
+        class="px-5 py-2.5 rounded-full bg-alabaster-card hover:bg-alabaster-warm border border-espresso/15 text-espresso font-display font-bold text-xs sm:text-sm transition-colors">
+        All Collections
+      </button>
+    </div>
+  </div>
+
+  <!-- Horizontal Scroll Container + Custom Scrollbar -->
+  <div id="featured-albums-scroller" class="featured-scroll-track flex gap-6 overflow-x-auto pb-4 scroll-smooth snap-x snap-mandatory"></div>
+</div>
 </div>
       <!-- ===================== EDIT HERE: HOME: SCROLLING PHOTO STRIP (fills itself from your photos) ===================== -->
 <div id="slot-home-02-scroll-ribbon">

@@ -13,6 +13,7 @@ function initApp() {
   }
 
   renderGallery();
+  renderFeaturedAlbums();
   renderRibbon();
   updateInquiryUI();
   setupScrollObserver();
