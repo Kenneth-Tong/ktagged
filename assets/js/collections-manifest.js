@@ -1,32 +1,30 @@
-/* Manifest for collections, categories, subcategories, and featured photos */
+/* Manifest for folders & subfolders under assets/img/collections/, assets/img/featured/, and assets/img/scroller/.
+   Supports nested sub-collections (e.g. portraits/linkedin-headshots, portraits/instagram, portraits/others)
+   as well as automatic GitHub Contents API discovery when hosted on *.github.io (or configured via githubRepo). */
 window.COLLECTIONS_MANIFEST = {
   baseFolder: 'assets/img/collections',
   featuredFolder: 'assets/img/featured',
   githubRepo: '',
   githubBranch: 'main',
   featuredFiles: [
-    '1 IMG_9470.jpeg',
-    '2 DSC_0562.jpeg'
+    'DSC_0562.jpeg',
+    'IMG_9470.jpeg'
   ],
   collections: [
     {
-      id: 'portraits',
-      folderName: 'portraits',
-      title: 'Portraits',
-      subtitle: 'Explore collection & subcategories →',
+      id: 'events',
+      folderName: 'events',
+      title: 'Events',
+      subtitle: 'Open collection & subfolders →',
       featured: true,
-      subcollections: [
-        { id: 'instagram', folderName: 'instagram', title: 'Instagram', files: [] },
-        { id: 'linkedin-headshots', folderName: 'linkedin-headshots', title: 'LinkedIn Headshots', files: [] },
-        { id: 'others', folderName: 'others', title: 'Others', files: [] }
-      ],
+      subcollections: [],
       files: []
     },
     {
       id: 'landscape',
       folderName: 'landscape',
       title: 'Landscape',
-      subtitle: 'Explore collection & subcategories →',
+      subtitle: 'Open collection & subfolders →',
       featured: true,
       subcollections: [],
       files: [
@@ -46,12 +44,16 @@ window.COLLECTIONS_MANIFEST = {
       ]
     },
     {
-      id: 'events',
-      folderName: 'events',
-      title: 'Events',
-      subtitle: 'Explore collection & subcategories →',
+      id: 'portraits',
+      folderName: 'portraits',
+      title: 'Portraits',
+      subtitle: 'Open collection & subfolders →',
       featured: true,
-      subcollections: [],
+      subcollections: [
+        { id: 'linkedin-headshots', folderName: 'linkedin-headshots', title: 'LinkedIn Headshots', files: [] },
+        { id: 'instagram', folderName: 'instagram', title: 'Instagram', files: [] },
+        { id: 'others', folderName: 'others', title: 'Others', files: [] }
+      ],
       files: []
     }
   ]

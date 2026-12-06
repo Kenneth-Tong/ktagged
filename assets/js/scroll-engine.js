@@ -1,4 +1,5 @@
-/* Scroll progress indicator */
+function setupScrollObserver() {}
+function startContinuousScrollEngine() {}
 window.addEventListener('scroll', () => {
   const bar = document.getElementById('scroll-progress-bar');
   if (!bar) return;
