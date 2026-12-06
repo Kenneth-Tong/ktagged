@@ -1,31 +1,56 @@
-/* K.Tagged Studio Stylesheet */
-html { scroll-behavior: smooth; }
-.page-section { display: none; }
-.page-section.active { display: block; }
-
-#horizontal-scroll-track {
-  will-change: transform;
+html {
+  scroll-behavior: smooth;
 }
 
-#gallery-masonry.masonry-grid {
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+.font-editorial {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.page-section {
+  display: none;
+}
+
+.page-section.active {
+  display: block;
+}
+
+.masonry-grid {
   column-count: 1;
   column-gap: 1.5rem;
 }
 
 @media (min-width: 640px) {
-  #gallery-masonry.masonry-grid {
+  .masonry-grid {
     column-count: 2;
   }
 }
 
 @media (min-width: 1024px) {
-  #gallery-masonry.masonry-grid {
+  .masonry-grid {
     column-count: 3;
   }
 }
 
-#gallery-masonry .masonry-item {
+.masonry-item {
   break-inside: avoid;
-  page-break-inside: avoid;
   margin-bottom: 1.5rem;
+}
+
+select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 2.5rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%232D6A4F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.95rem center;
+  background-size: 0.9rem 0.9rem;
 }
