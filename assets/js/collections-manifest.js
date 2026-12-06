@@ -1,36 +1,13 @@
-/* Manifest of collection folders and photos inside assets/img/collections/<collection-id>/
-   Add new subfolders or filenames here (or click Scan Subfolders / Select Folder in Manage Studio). */
+/* Manifest for folders under assets/img/collections/ and featured home images under assets/img/featured/.
+   - Any folder in assets/img/collections/<folder-slug>/ becomes a collection (e.g., "landscape" -> "Landscape").
+   - Any image in assets/img/featured/ powers the first images (Hero Slot 01 & Hero Slot 02) on the home page.
+   - When served via HTTP/HTTPS (such as GitHub Pages with directory indexing or local server),
+     gallery.js also dynamically discovers subfolders & image files directly from the folder URLs. */
 window.COLLECTIONS_MANIFEST = {
   baseFolder: 'assets/img/collections',
+  featuredFolder: 'assets/img/featured',
+  featuredFiles: [],
   collections: [
-    {
-      id: 'portraits-graduation',
-      title: 'Campus & Graduation',
-      subtitle: 'Open collection photos →',
-      featured: true,
-      files: []
-    },
-    {
-      id: 'headshots-editorial',
-      title: 'Studio & Executive Headshots',
-      subtitle: 'Open collection photos →',
-      featured: true,
-      files: []
-    },
-    {
-      id: 'events-athletics',
-      title: 'Events & Athletics',
-      subtitle: 'Open collection photos →',
-      featured: true,
-      files: []
-    },
-    {
-      id: 'city-scenic-editorial',
-      title: 'City & Scenic Editorial',
-      subtitle: 'Open collection photos →',
-      featured: true,
-      files: []
-    },
     {
       id: 'landscape',
       title: 'Landscape',

@@ -244,21 +244,24 @@ function getCategories() {
 }
 
 function renderHeroSlots() {
+  const featuredFolder = Array.isArray(STUDIO_STATE.featuredFolderPhotos) ? STUDIO_STATE.featuredFolderPhotos : [];
   const photos = getPhotos();
+  const pool = featuredFolder.length ? featuredFolder : photos;
+
   const slot1El = document.querySelector('[data-hero-slot="hero-1"]');
   const slot2El = document.querySelector('[data-hero-slot="hero-2"]');
   if (!slot1El || !slot2El) return;
 
   const chosen1 =
-    (STUDIO_STATE.heroIds[0] && photos.find((p) => p.id === STUDIO_STATE.heroIds[0])) ||
-    photos.find((p) => p.featured !== false) ||
-    photos[0] ||
+    (STUDIO_STATE.heroIds[0] && pool.find((p) => p.id === STUDIO_STATE.heroIds[0])) ||
+    pool.find((p) => p.featured !== false) ||
+    pool[0] ||
     null;
 
   const chosen2 =
-    (STUDIO_STATE.heroIds[1] && photos.find((p) => p.id === STUDIO_STATE.heroIds[1])) ||
-    photos.filter((p) => !chosen1 || p.id !== chosen1.id).find((p) => p.featured !== false) ||
-    photos.filter((p) => !chosen1 || p.id !== chosen1.id)[0] ||
+    (STUDIO_STATE.heroIds[1] && pool.find((p) => p.id === STUDIO_STATE.heroIds[1])) ||
+    pool.filter((p) => !chosen1 || p.id !== chosen1.id).find((p) => p.featured !== false) ||
+    pool.filter((p) => !chosen1 || p.id !== chosen1.id)[0] ||
     null;
 
   const applySlot = (el, photo, badgeText, defaultCaption) => {
@@ -273,7 +276,7 @@ function renderHeroSlots() {
       img.alt = photo.title || badgeText;
       img.className = 'hero-dynamic-img absolute inset-0 w-full h-full object-cover z-0';
       el.insertBefore(img, el.firstChild);
-      if (captionTag) captionTag.textContent = getCollectionLabel(photo.category);
+      if (captionTag) captionTag.textContent = photo.fromFeaturedFolder ? 'Featured Folder' : getCollectionLabel(photo.category);
       if (captionTitle) captionTitle.textContent = photo.title || defaultCaption;
     } else {
       if (captionTag) captionTag.textContent = 'Photo Slot Ready';
@@ -281,8 +284,8 @@ function renderHeroSlots() {
     }
   };
 
-  applySlot(slot1El, chosen1, 'Hero Slot 01', 'Upload photo for featured portrait frame');
-  applySlot(slot2El, chosen2, 'Hero Slot 02', 'Upload photo for secondary frame');
+  applySlot(slot1El, chosen1, 'Hero Slot 01', 'Add images to assets/img/featured/ to feature on home page');
+  applySlot(slot2El, chosen2, 'Hero Slot 02', 'Add a second image to assets/img/featured/');
 }
 
 function renderTabs() {
@@ -921,6 +924,7 @@ function handleAddCollection(e) {
     subtitle: (subInput && subInput.value.trim()) || 'Open full gallery →',
     slotLabel: `Empty Photo Slot — ${id}`,
     featured: true,
+    manual: true,
     order: STUDIO_STATE.collections.length
   });
 

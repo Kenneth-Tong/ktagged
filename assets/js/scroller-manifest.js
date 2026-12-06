@@ -1,5 +1,6 @@
-/* Optional static photo list for assets/img/scroller/ (used when hosted statically without directory indexing,
-   and also merged with live /assets/img/scroller/ directory discovery when served over HTTP/GitHub Pages). */
+/* Dedicated slider folder configuration: assets/img/scroller/
+   Add image filenames here for static hosts that disable directory listings,
+   or drop images directly into assets/img/scroller/ when directory listings are enabled. */
 window.SCROLLER_FOLDER_CONFIG = {
   folder: 'assets/img/scroller',
   files: []
