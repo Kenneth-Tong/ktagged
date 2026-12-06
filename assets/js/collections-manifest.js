@@ -1,15 +1,11 @@
 /* Manifest for folders & subfolders under assets/img/collections/, assets/img/featured/, and assets/img/scroller/.
-   Supports nested sub-collections (e.g. portraits/linkedin-headshots, portraits/instagram, portraits/others)
-   as well as automatic GitHub Contents API discovery when hosted on *.github.io (or configured via githubRepo). */
+   No hardcoded image filenames needed — automatically discovers and loads ALL images in each folder regardless of filename. */
 window.COLLECTIONS_MANIFEST = {
   baseFolder: 'assets/img/collections',
   featuredFolder: 'assets/img/featured',
-  githubRepo: '',
+  githubRepo: 'kenneth-tong/ktagged',
   githubBranch: 'main',
-  featuredFiles: [
-    'DSC_0562.jpeg',
-    'IMG_9470.jpeg'
-  ],
+  featuredFiles: [],
   collections: [
     {
       id: 'events',
@@ -27,21 +23,7 @@ window.COLLECTIONS_MANIFEST = {
       subtitle: 'Open collection & subfolders →',
       featured: true,
       subcollections: [],
-      files: [
-        'DSC_0022.jpeg',
-        'DSC_0069.jpeg',
-        'DSC_0139.jpeg',
-        'DSC_0494.jpeg',
-        'DSC_0549.jpeg',
-        'DSC_0562.jpeg',
-        'DSC_1212.jpeg',
-        'DSC_1572.jpeg',
-        'DSC_1888.jpeg',
-        'DSC_1960.jpeg',
-        'DSC_2204.jpeg',
-        'DSC_3298 1.jpeg',
-        'DSC_7086.jpeg'
-      ]
+      files: []
     },
     {
       id: 'portraits',

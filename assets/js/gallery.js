@@ -1,7 +1,7 @@
 const STORAGE_KEYS = {
-  collections: 'ktagged_dynamic_collections_v3',
-  photos: 'ktagged_dynamic_photos_v3',
-  hero: 'ktagged_dynamic_hero_v3'
+  collections: 'ktagged_dynamic_collections_v4',
+  photos: 'ktagged_dynamic_photos_v4',
+  hero: 'ktagged_dynamic_hero_v4'
 };
 
 const STUDIO_STATE = {
@@ -135,15 +135,40 @@ function buildAssetSrc(folderPath, fileName) {
 function detectGitHubRepoInfo() {
   const manifest = window.COLLECTIONS_MANIFEST || {};
   const branch = manifest.githubBranch || 'main';
-  if (manifest.githubRepo && manifest.githubRepo.includes('/')) {
-    return { repo: manifest.githubRepo.trim(), branch };
-  }
   const host = (window.location.hostname || '').toLowerCase();
   if (host.endsWith('.github.io')) {
     const owner = host.replace(/\.github\.io$/, '');
     const pathParts = (window.location.pathname || '/').split('/').filter(Boolean);
     const repoName = pathParts[0] || `${owner}.github.io`;
     return { repo: `${owner}/${repoName}`, branch };
+  }
+  if (manifest.githubRepo && manifest.githubRepo.includes('/')) {
+    return { repo: manifest.githubRepo.trim(), branch };
+  }
+  return null;
+}
+
+let _cachedGitHubTree = null;
+async function fetchGitHubImgTree() {
+  if (_cachedGitHubTree) return _cachedGitHubTree;
+  const gh = detectGitHubRepoInfo();
+  if (!gh || !gh.repo) return null;
+  for (const br of [gh.branch, 'main', 'master']) {
+    if (!br) continue;
+    try {
+      const treeUrl = `https://api.github.com/repos/${gh.repo}/git/trees/${encodeURIComponent(br)}?recursive=1`;
+      const res = await fetch(treeUrl, {
+        headers: { Accept: 'application/vnd.github+json' },
+        cache: 'no-store'
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.tree)) {
+          _cachedGitHubTree = data.tree;
+          return _cachedGitHubTree;
+        }
+      }
+    } catch (e) {}
   }
   return null;
 }
@@ -155,6 +180,34 @@ async function listDirectoryEntries(dirUrl) {
   const seenDirs = new Set();
   const seenFiles = new Set();
 
+  // 1. Try recursive GitHub Git Tree first (fast, single API call, finds every file regardless of name)
+  const tree = await fetchGitHubImgTree();
+  if (Array.isArray(tree)) {
+    const prefix = cleanPath + '/';
+    tree.forEach((node) => {
+      if (!node || !node.path || !node.path.startsWith(prefix)) return;
+      const rest = node.path.slice(prefix.length);
+      if (!rest || rest.startsWith('.')) return;
+      const parts = rest.split('/');
+      if (parts.length === 1) {
+        if (node.type === 'tree' && !seenDirs.has(parts[0])) {
+          seenDirs.add(parts[0]);
+          dirs.push(parts[0]);
+        } else if (node.type === 'blob' && isImageFilename(parts[0]) && !seenFiles.has(parts[0])) {
+          seenFiles.add(parts[0]);
+          files.push(parts[0]);
+        }
+      } else if (parts.length > 1) {
+        if (!seenDirs.has(parts[0])) {
+          seenDirs.add(parts[0]);
+          dirs.push(parts[0]);
+        }
+      }
+    });
+    return { dirs, files, source: 'github-tree' };
+  }
+
+  // 2. Fallback to GitHub Contents API for single directory
   const gh = detectGitHubRepoInfo();
   if (gh && gh.repo) {
     try {
@@ -182,6 +235,7 @@ async function listDirectoryEntries(dirUrl) {
     } catch (e) {}
   }
 
+  // 3. Fallback to HTTP directory listing (for local dev servers)
   if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
     try {
       const res = await fetch(`${cleanPath}/`, { cache: 'no-store' });
@@ -420,6 +474,8 @@ async function discoverFeaturedFolderPhotos() {
 
   if (found.length) {
     STUDIO_STATE.featuredFolderPhotos = found;
+  } else if (dirListing.source !== 'none') {
+    STUDIO_STATE.featuredFolderPhotos = [];
   }
   renderHeroSlots();
 }
@@ -454,8 +510,17 @@ async function discoverScrollerFolderPhotos() {
   const listing = await listDirectoryEntries(folder);
   listing.files.forEach(addFile);
 
+  if (listing.dirs && listing.dirs.length) {
+    for (const subDir of listing.dirs) {
+      const subRes = await listDirectoryEntries(`${folder}/${subDir}`);
+      subRes.files.forEach((f) => addFile(`${subDir}/${f}`));
+    }
+  }
+
   if (discovered.length) {
     STUDIO_STATE.scrollerFolderPhotos = discovered;
+  } else if (listing.source !== 'none') {
+    STUDIO_STATE.scrollerFolderPhotos = [];
   }
   renderRibbon();
   populateStudioManager();
