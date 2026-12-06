@@ -1157,13 +1157,11 @@ function renderGallery() {
           ? `${p.categoryLabel || getCollectionLabel(p.category)} • ${p.subcategoryLabel || getSubcollectionLabel(p.category, p.subcategory)}`
           : p.categoryLabel || getCollectionLabel(p.category);
         return `
-      <figure class="masonry-item group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] flex flex-col justify-between" onclick="openLightbox(${i})">
-        <div class="w-full h-64 sm:h-72 overflow-hidden bg-[#F5F8F6] border-b border-[#DCE7E1]">
-          <img src="${esc(p.src)}" alt="${esc(p.title)}" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" loading="lazy" class="w-full h-full object-cover block transition-transform duration-500 group-hover:scale-[1.03]" />
-        </div>
+      <figure class="masonry-item group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1]" onclick="openLightbox(${i})">
+        <img src="${esc(p.src)}" alt="${esc(p.title)}" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" loading="lazy" class="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
         <figcaption class="p-4 bg-white">
           <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">${esc(badge)}</span>
-          <p class="font-display font-bold text-sm text-[#18241E] mt-0.5 truncate">${esc(p.title)}</p>
+          <p class="font-display font-bold text-sm text-[#18241E] mt-0.5">${esc(p.title)}</p>
         </figcaption>
       </figure>`;
       })
@@ -1201,10 +1199,21 @@ function renderFeaturedAlbums() {
   const featuredCols = getFeaturedCollections();
 
   if (!featuredCols.length) {
+    scroller.className = 'flex flex-wrap justify-center items-center gap-6 pb-4';
     scroller.innerHTML =
-      '<p class="text-sm text-[#55655C] py-6">No featured collections active. Open Manage Studio to feature or add a collection.</p>';
+      '<p class="text-sm text-[#55655C] py-6 text-center">No featured collections active. Open Manage Studio to feature or add a collection.</p>';
     return;
   }
+
+  const colCount = featuredCols.length;
+  const dynamicGapClass =
+    colCount <= 1 ? 'gap-0' :
+    colCount === 2 ? 'gap-8 sm:gap-10' :
+    colCount === 3 ? 'gap-6 lg:gap-8' :
+    colCount === 4 ? 'gap-5 lg:gap-6' :
+    'gap-4 lg:gap-5';
+
+  scroller.className = `flex flex-wrap justify-center items-stretch ${dynamicGapClass} pb-4 mx-auto`;
 
   scroller.innerHTML = featuredCols.map((card, idx) => {
     const matching = photos.filter((p) => p.category === card.id);
@@ -1218,11 +1227,11 @@ function renderFeaturedAlbums() {
 
     return `
       <article onclick="openFeaturedAlbum('${esc(card.id)}')"
-        class="collection-card snap-start shrink-0 w-72 sm:w-80 lg:w-[290px] h-[356px] group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between">
+        class="collection-card shrink-0 w-72 sm:w-80 lg:w-[290px] h-[356px] group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-shadow duration-300 flex flex-col justify-between">
         <div class="relative h-56 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col justify-between p-4 overflow-hidden">
           ${
             coverPhoto && coverPhoto.src
-              ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" loading="lazy" onerror="handleImgError(this, '.feat-slot-fallback')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+              ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" loading="lazy" onerror="handleImgError(this, '.feat-slot-fallback')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
                  <div class="feat-slot-fallback hidden absolute inset-0 flex flex-col items-center justify-center px-4 text-center pointer-events-none">
                    <span class="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-mono font-bold text-[#2D6A4F] uppercase">Frame Slot 0${idx + 1}</span>
                    <span class="text-[11px] font-mono text-[#55655C] mt-2 line-clamp-1">${esc(slotText)}</span>

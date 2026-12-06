@@ -47,18 +47,7 @@ function startContinuousScrollEngine() {
         }
       }
 
-      const albumsStrip = document.getElementById('featured-albums-strip');
-      if (albumsStrip) {
-        const rect = albumsStrip.getBoundingClientRect();
-        if (rect.top < viewportH && rect.bottom > 0) {
-          const centeredRatio = (viewportH * 0.5 - (rect.top + rect.height * 0.5)) / viewportH;
-          albumsStrip.querySelectorAll('.collection-card').forEach((card, i) => {
-            const direction = i % 2 === 0 ? 1 : -1;
-            const driftX = centeredRatio * 10 * direction;
-            card.style.transform = `translate3d(${driftX.toFixed(1)}px, 0, 0)`;
-          });
-        }
-      }
+
     }
 
     ticking = false;

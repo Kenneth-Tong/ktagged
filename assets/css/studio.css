@@ -7,29 +7,25 @@ html { scroll-behavior: smooth; }
   will-change: transform;
 }
 
-.collection-card {
-  will-change: transform;
-}
-
 #gallery-masonry.masonry-grid {
-  display: grid;
-  grid-template-columns: repeat(1, minmax(0, 1fr));
-  gap: 1.5rem;
+  column-count: 1;
+  column-gap: 1.5rem;
 }
 
 @media (min-width: 640px) {
   #gallery-masonry.masonry-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-count: 2;
   }
 }
 
 @media (min-width: 1024px) {
   #gallery-masonry.masonry-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-count: 3;
   }
 }
 
 #gallery-masonry .masonry-item {
-  width: 100%;
-  margin-bottom: 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  margin-bottom: 1.5rem;
 }
