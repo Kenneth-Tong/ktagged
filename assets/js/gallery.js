@@ -503,6 +503,34 @@ function setScrollerSourceFilter(val) {
   populateStudioManager();
 }
 
+
+function getCollectionFolderPath(categoryId) {
+  const cleanId = slugifyCategory(categoryId || 'portraits-graduation');
+  return `assets/img/collections/${cleanId}/`;
+}
+
+function syncCollectionFolderHint() {
+  const colEl = document.getElementById('mgr-photo-collection');
+  const pathEl = document.getElementById('mgr-collection-folder-path');
+  const colId = (colEl && colEl.value) || (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'portraits-graduation';
+  if (pathEl) {
+    pathEl.textContent = getCollectionFolderPath(colId);
+  }
+}
+
+function useCollectionFolderPath() {
+  const colEl = document.getElementById('mgr-photo-collection');
+  const urlEl = document.getElementById('mgr-photo-url');
+  const titleEl = document.getElementById('mgr-photo-title');
+  const colId = (colEl && colEl.value) || (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'portraits-graduation';
+  const baseFolder = getCollectionFolderPath(colId);
+  const rawSlug = slugifyCategory((titleEl && titleEl.value) || 'photo-01');
+  if (urlEl) {
+    urlEl.value = `${baseFolder}${rawSlug}.jpg`;
+    urlEl.focus();
+  }
+}
+
 function populateStudioManager() {
   const cols = getCollections();
   const photos = getPhotos();
@@ -517,6 +545,8 @@ function populateStudioManager() {
       photoColSelect.value = currentVal;
     }
   }
+    photoColSelect.onchange = syncCollectionFolderHint;
+    syncCollectionFolderHint();
 
   const scrollerSrcSelect = document.getElementById('mgr-scroller-source');
   if (scrollerSrcSelect) {

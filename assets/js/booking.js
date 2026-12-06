@@ -7,8 +7,46 @@ function toggleFaq(index) {
   icon.textContent = isHidden ? '−' : '+';
 }
 
-function handleBookingSubmit(event) {
+const STUDIO_INQUIRY_RECIPIENT = 'ktong2233@gmail.com';
+const STUDIO_INQUIRY_ENDPOINT = `https://formsubmit.co/ajax/${STUDIO_INQUIRY_RECIPIENT}`;
+
+async function sendInquiryToBackendEmail(bookingRecord) {
+  const response = await fetch(STUDIO_INQUIRY_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: JSON.stringify({
+      _subject: `K.Tagged Session Inquiry [${bookingRecord.refId}] — ${bookingRecord.type}`,
+      _template: 'table',
+      reference_id: bookingRecord.refId,
+      name: bookingRecord.name,
+      email: bookingRecord.email,
+      contact: bookingRecord.contact,
+      session_category: bookingRecord.type,
+      preferred_date: bookingRecord.date,
+      preferred_location: bookingRecord.location,
+      notes: bookingRecord.notes || 'None',
+      submitted_at: bookingRecord.submittedAt
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`Email endpoint returned status ${response.status}`);
+  }
+  return response.json();
+}
+
+async function handleBookingSubmit(event) {
   event.preventDefault();
+
+  const submitBtn = event.target.querySelector('button[type="submit"]');
+  const originalBtnText = submitBtn ? submitBtn.textContent : 'Submit Session Inquiry';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending Inquiry...';
+  }
 
   const name = document.getElementById('book-name').value.trim();
   const email = document.getElementById('book-email').value.trim();
@@ -29,6 +67,7 @@ function handleBookingSubmit(event) {
     date,
     location,
     notes,
+    recipient: STUDIO_INQUIRY_RECIPIENT,
     submittedAt: new Date().toLocaleDateString()
   };
 
@@ -37,15 +76,27 @@ function handleBookingSubmit(event) {
     localStorage.setItem('ktagged_inquiries_v2', JSON.stringify(STUDIO_STATE.inquiries));
   } catch (e) {}
 
+  let deliveryStatus = `Dispatched to ${STUDIO_INQUIRY_RECIPIENT}`;
+  try {
+    await sendInquiryToBackendEmail(bookingRecord);
+  } catch (err) {
+    deliveryStatus = `Queued for ${STUDIO_INQUIRY_RECIPIENT} (check FormSubmit activation or network connection)`;
+  }
+
   document.getElementById('receipt-id').textContent = refId;
   document.getElementById('receipt-name').textContent = `${name} (${email})`;
   document.getElementById('receipt-contact').textContent = contact;
   document.getElementById('receipt-type').textContent = type;
   document.getElementById('receipt-date').textContent = date;
-  document.getElementById('receipt-location').textContent = location;
+  document.getElementById('receipt-location').textContent = `${location} • ${deliveryStatus}`;
 
   document.getElementById('booking-form').classList.add('hidden');
   document.getElementById('booking-confirmation').classList.remove('hidden');
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = originalBtnText;
+  }
 
   updateInquiryUI();
 }
@@ -58,9 +109,6 @@ function resetBookingForm() {
 
 function updateInquiryUI() {
   const { inquiries } = STUDIO_STATE;
-  const badge = document.getElementById('inquiry-badge');
-  if (badge) badge.textContent = inquiries.length;
-
   const list = document.getElementById('inquiries-list');
   if (!list) return;
 
@@ -68,7 +116,7 @@ function updateInquiryUI() {
     list.innerHTML = `
       <div class="p-6 rounded-3xl bg-sage border border-sage-border text-center">
         <p class="text-sm font-medium text-forest">No session inquiries submitted yet.</p>
-        <p class="text-xs text-forest-muted mt-1">Completed booking forms will appear here with their unique reference ID.</p>
+        <p class="text-xs text-forest-muted mt-1">Completed booking forms are sent to ${STUDIO_INQUIRY_RECIPIENT}.</p>
       </div>
     `;
     return;
