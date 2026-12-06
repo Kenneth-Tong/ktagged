@@ -531,6 +531,176 @@ function useCollectionFolderPath() {
   }
 }
 
+
+const KNOWN_COLLECTION_FOLDERS = [
+  { id: 'portraits-graduation', title: 'Campus & Graduation', files: [] },
+  { id: 'headshots-editorial', title: 'Studio & Executive Headshots', files: [] },
+  { id: 'events-athletics', title: 'Events & Athletics', files: [] },
+  { id: 'city-scenic-editorial', title: 'City & Scenic Editorial', files: [] },
+  { id: 'landscape', title: 'Landscapes', files: [] }
+];
+
+function humanizeFolderTitle(folderSlug) {
+  const clean = String(folderSlug || '').trim().toLowerCase();
+  if (clean === 'landscape' || clean === 'landscapes') return 'Landscapes';
+  return clean
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (m) => m.toUpperCase())
+    .trim() || 'New Collection';
+}
+
+function ensureCollectionForFolder(folderSlug, customTitle) {
+  const id = slugifyCategory(folderSlug);
+  let col = STUDIO_STATE.collections.find((c) => c.id === id);
+  if (!col) {
+    col = {
+      id,
+      title: customTitle || humanizeFolderTitle(id),
+      subtitle: 'Open full gallery →',
+      slotLabel: `Empty Photo Slot — ${id}`,
+      featured: true,
+      order: STUDIO_STATE.collections.length
+    };
+    STUDIO_STATE.collections.push(col);
+  }
+  return col;
+}
+
+function addFolderPhotoIfMissing(col, src, title) {
+  if (!src) return;
+  const exists = STUDIO_STATE.photos.some((p) => p.category === col.id && p.src === src);
+  if (exists) return;
+  STUDIO_STATE.photos.push({
+    id: `photo-${col.id}-${btoa(unescape(encodeURIComponent(src))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 12)}-${STUDIO_STATE.photos.length}`,
+    title: title || formatTitleFromFilename(src),
+    category: col.id,
+    categoryLabel: col.title,
+    src,
+    featured: true,
+    order: STUDIO_STATE.photos.length
+  });
+}
+
+async function scanCollectionFolders() {
+  const baseFolders = ['assets/img/collections', 'assets/img/portfolio'];
+  let addedAny = false;
+
+  // Ensure known folders like 'landscape' are registered as collections
+  KNOWN_COLLECTION_FOLDERS.forEach((entry) => {
+    const col = ensureCollectionForFolder(entry.id, entry.title);
+    if (Array.isArray(entry.files)) {
+      entry.files.forEach((fname) => {
+        const cleanFile = String(fname).trim();
+        if (!cleanFile) return;
+        const fullSrc = `assets/img/collections/${col.id}/${cleanFile.replace(/^\/+/, '')}`;
+        const beforeLen = STUDIO_STATE.photos.length;
+        addFolderPhotoIfMissing(col, fullSrc, formatTitleFromFilename(cleanFile));
+        if (STUDIO_STATE.photos.length > beforeLen) addedAny = true;
+      });
+    }
+  });
+
+  // Probe live HTTP directory listings for subfolders under assets/img/collections/
+  if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+    for (const rootDir of baseFolders) {
+      try {
+        const res = await fetch(`${rootDir}/`, { cache: 'no-store' });
+        if (!res.ok) continue;
+        const text = await res.text();
+        const doc = new DOMParser().parseFromString(text, 'text/html');
+        const subdirs = [];
+        doc.querySelectorAll('a').forEach((a) => {
+          const href = (a.getAttribute('href') || '').trim();
+          if (!href || href.startsWith('?') || href.startsWith('#') || href === '../' || href === './') return;
+          const cleanName = href.replace(/\/$/, '').split('/').pop();
+          if (cleanName && !cleanName.includes('.')) {
+            subdirs.push(cleanName);
+          }
+        });
+
+        for (const sub of subdirs) {
+          const col = ensureCollectionForFolder(sub);
+          try {
+            const subRes = await fetch(`${rootDir}/${encodeURIComponent(sub)}/`, { cache: 'no-store' });
+            if (!subRes.ok) continue;
+            const subHtml = await subRes.text();
+            const subDoc = new DOMParser().parseFromString(subHtml, 'text/html');
+            subDoc.querySelectorAll('a').forEach((link) => {
+              const rawHref = (link.getAttribute('href') || '').trim();
+              if (!/\.(jpe?g|png|webp|gif|avif)(\?.*)?$/i.test(rawHref)) return;
+              const fileName = decodeURIComponent(rawHref.split('/').pop().split('?')[0]);
+              const src = `${rootDir}/${sub}/${fileName}`;
+              const beforeLen = STUDIO_STATE.photos.length;
+              addFolderPhotoIfMissing(col, src, formatTitleFromFilename(fileName));
+              if (STUDIO_STATE.photos.length > beforeLen) addedAny = true;
+            });
+          } catch (e) {}
+        }
+      } catch (e) {}
+    }
+  }
+
+  saveStudioData(true);
+  if (addedAny) {
+    alert('Detected new collection photos and added them to their collection!');
+  } else {
+    alert('Synced collection folders (including Landscape). Drop image files into assets/img/collections/landscape/ or use "Select Folder to Import Collection".');
+  }
+}
+
+function handleFolderUpload(event) {
+  const files = Array.from((event.target && event.target.files) || []);
+  if (!files.length) return;
+
+  const imageFiles = files.filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name));
+  if (!imageFiles.length) {
+    alert('No image files found in the selected folder.');
+    event.target.value = '';
+    return;
+  }
+
+  // Determine folder name from webkitRelativePath e.g. "landscape/DSC_7086.jpeg" or "collections/landscape/DSC_7086.jpeg"
+  const relPath = imageFiles[0].webkitRelativePath || '';
+  const parts = relPath.split('/').filter(Boolean);
+  let folderSlug = 'landscape';
+  if (parts.length >= 2) {
+    const parent = parts[parts.length - 2].toLowerCase();
+    folderSlug = parent === 'collections' ? parts[parts.length - 1] : parent;
+  }
+
+  const col = ensureCollectionForFolder(folderSlug);
+  let processed = 0;
+
+  imageFiles.forEach((file) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const cleanName = file.name.replace(/\/$/, '');
+      const repoPath = `assets/img/collections/${col.id}/${cleanName}`;
+      const dataUrl = String(reader.result || '');
+      STUDIO_STATE.photos.push({
+        id: `photo-${col.id}-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+        title: formatTitleFromFilename(cleanName),
+        category: col.id,
+        categoryLabel: col.title,
+        src: dataUrl || repoPath,
+        repoPath,
+        featured: true,
+        order: STUDIO_STATE.photos.length
+      });
+      processed += 1;
+      if (processed === imageFiles.length) {
+        saveStudioData(true);
+        STUDIO_STATE.filter = col.id;
+        renderGallery();
+        alert(`Created/updated collection "${col.title}" with ${processed} photo(s) from folder "${folderSlug}".`);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  event.target.value = '';
+}
+
 function populateStudioManager() {
   const cols = getCollections();
   const photos = getPhotos();

@@ -651,6 +651,22 @@
         <!-- Collections Column -->
         <div class="space-y-4">
           <h4 class="font-display font-bold text-base text-forest">1. Collections (Order &amp; Featured)</h4>
+          <div class="p-4 rounded-2xl bg-sage-tint border border-sage-border space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-forest-accent">Folder Auto-Detect</span>
+              <button type="button" onclick="scanCollectionFolders()" class="px-2.5 py-1 rounded-full bg-white hover:bg-sage border border-sage-border text-[11px] font-bold text-forest">
+                Scan Subfolders
+              </button>
+            </div>
+            <p class="text-[11px] text-forest-muted leading-relaxed">
+              Pick a collection folder from your computer (such as <code class="font-mono text-forest">landscape</code>) to automatically create the collection and load all images inside it:
+            </p>
+            <label class="w-full py-2 px-3 rounded-xl bg-white hover:bg-sage border border-sage-border text-xs font-bold text-forest flex items-center justify-center cursor-pointer transition-colors">
+              <span>Select Folder to Import Collection</span>
+              <input type="file" id="mgr-folder-picker" webkitdirectory directory multiple accept="image/*" onchange="handleFolderUpload(event)" class="hidden" />
+            </label>
+          </div>
+
           <form onsubmit="handleAddCollection(event)" class="p-4 rounded-2xl bg-sage border border-sage-border space-y-3">
             <input type="text" id="mgr-new-col-title" required placeholder="New collection name (e.g., Seniors & Prom)"
               class="w-full px-3.5 py-2.5 rounded-xl border border-sage-border bg-white text-xs text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent" />
