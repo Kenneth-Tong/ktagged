@@ -45,7 +45,7 @@ const RIBBON_FRAME_LABELS = [
 
 
 STUDIO_STATE.scrollerFolderPhotos = [];
-STUDIO_STATE.scrollerSourceFilter = 'all'; // 'all' = scroller folder + studio photos, 'folder' = only assets/img/scroller/, or a specific collection id
+STUDIO_STATE.scrollerSourceFilter = 'folder'; // 'all' = scroller folder + studio photos, 'folder' = only assets/img/scroller/, or a specific collection id
 
 function formatTitleFromFilename(filename) {
   const clean = String(filename || '').split('/').pop().replace(/\.[a-z0-9]+$/i, '');
@@ -405,7 +405,7 @@ function renderFeaturedAlbums() {
 function getScrollerSourcePhotos() {
   const folderPhotos = Array.isArray(STUDIO_STATE.scrollerFolderPhotos) ? STUDIO_STATE.scrollerFolderPhotos : [];
   const studioPhotos = getPhotos();
-  const srcFilter = STUDIO_STATE.scrollerSourceFilter || 'all';
+  const srcFilter = STUDIO_STATE.scrollerSourceFilter || 'folder';
 
   if (srcFilter === 'folder') {
     return folderPhotos;
@@ -426,12 +426,12 @@ function renderRibbon() {
       const n = idx + 1;
       const numStr = n < 10 ? `0${n}` : `${n}`;
       return `
-        <div class="ribbon-frame shrink-0 w-64 sm:w-72 h-[312px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1">
-          <div class="h-52 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col items-center justify-center p-4 text-center">
+        <div class="ribbon-frame shrink-0 w-80 sm:w-96 lg:w-[420px] h-[340px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1">
+          <div class="h-56 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col items-center justify-center p-4 text-center">
             <span class="px-2.5 py-0.5 rounded-full bg-white text-[#18241E] text-[10px] font-mono font-bold border border-[#DCE7E1]">Frame ${numStr}</span>
             <span class="text-[11px] text-[#55655C] mt-2">${esc(label)}</span>
           </div>
-          <div class="p-4 h-[104px] bg-white flex flex-col justify-center">
+          <div class="p-4 h-[116px] bg-white flex flex-col justify-center">
             <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">Frame ${numStr} • assets/img/scroller/</span>
             <p class="font-display font-bold text-sm text-[#18241E] mt-0.5 truncate">${esc(label)}</p>
           </div>
@@ -447,21 +447,23 @@ function renderRibbon() {
   const nonFeatured = photos.filter((p) => p.featured === false);
   const orderedPhotos = [...featuredPhotos, ...nonFeatured];
 
-  const expandedPhotos = [];
-  while (expandedPhotos.length < Math.max(14, orderedPhotos.length)) {
+  // Dynamically size one full cycle based on uploaded photo count (ensure at least 6 wide cards per half for seamless wrap)
+  const minCardsPerHalf = 6;
+  const repeatsPerHalf = Math.max(1, Math.ceil(minCardsPerHalf / Math.max(1, orderedPhotos.length)));
+  const halfCyclePhotos = [];
+  for (let r = 0; r < repeatsPerHalf; r++) {
     for (let i = 0; i < orderedPhotos.length; i++) {
-      expandedPhotos.push(orderedPhotos[i]);
-      if (expandedPhotos.length >= Math.max(14, orderedPhotos.length)) break;
+      halfCyclePhotos.push(orderedPhotos[i]);
     }
   }
 
-  const singleCycleHtml = expandedPhotos.map((p, idx) => {
+  const singleCycleHtml = halfCyclePhotos.map((p, idx) => {
     const numStr = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
     const colName = p.categoryLabel || getCollectionLabel(p.category);
     return `
-      <div class="ribbon-frame shrink-0 w-64 sm:w-72 h-[312px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white cursor-pointer flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1" onclick="openLightboxById('${esc(p.id)}')">
-        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-52 shrink-0 object-cover border-b border-[#DCE7E1]" />
-        <div class="p-4 h-[104px] bg-white flex flex-col justify-center">
+      <div class="ribbon-frame shrink-0 w-80 sm:w-96 lg:w-[420px] h-[340px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white cursor-pointer flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1" onclick="openLightboxById('${esc(p.id)}')">
+        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-56 shrink-0 object-cover border-b border-[#DCE7E1]" />
+        <div class="p-4 h-[116px] bg-white flex flex-col justify-center">
           <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">Frame ${numStr} • ${esc(colName)}</span>
           <p class="font-display font-bold text-sm text-[#18241E] mt-0.5 truncate">${esc(p.title)}</p>
         </div>

@@ -1,5 +1,39 @@
 function startContinuousScrollEngine() {
   let ticking = false;
+  let autoDriftPx = 0;
+  let lastTimestamp = null;
+
+  function applyRibbonTransform() {
+    const ribbonSection = document.getElementById('scroll-ribbon-section');
+    const ribbonTrack = document.getElementById('horizontal-scroll-track');
+    if (!ribbonSection || !ribbonTrack) return;
+
+    const viewportH = window.innerHeight;
+    const rect = ribbonSection.getBoundingClientRect();
+    const halfWidth = ribbonTrack.scrollWidth / 2;
+    if (halfWidth <= 0) return;
+
+    let scrollShift = 0;
+    if (rect.top < viewportH && rect.bottom > 0) {
+      const sectionProgress = Math.max(0, (viewportH - rect.top) / (viewportH + rect.height));
+      // Very slow scroll multiplier (0.025 of halfWidth across the entire section scroll)
+      scrollShift = sectionProgress * halfWidth * 0.025;
+    }
+
+    const totalShift = (scrollShift + autoDriftPx) % halfWidth;
+    ribbonTrack.style.transform = `translate3d(${(-totalShift).toFixed(2)}px, 0, 0)`;
+  }
+
+  function stepSlowDrift(timestamp) {
+    if (lastTimestamp !== null) {
+      const dtSec = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
+      // Very slow continuous glide (~14 pixels per second)
+      autoDriftPx += dtSec * 14;
+    }
+    lastTimestamp = timestamp;
+    applyRibbonTransform();
+    window.requestAnimationFrame(stepSlowDrift);
+  }
 
   function updateScrollEffects() {
     const scrollY = window.scrollY;
@@ -31,21 +65,7 @@ function startContinuousScrollEngine() {
         el.style.transform = `translate3d(0, ${yOffset.toFixed(1)}px, 0)`;
       });
 
-      const ribbonSection = document.getElementById('scroll-ribbon-section');
-      const ribbonTrack = document.getElementById('horizontal-scroll-track');
-      if (ribbonSection && ribbonTrack) {
-        const rect = ribbonSection.getBoundingClientRect();
-        if (rect.top < viewportH && rect.bottom > 0) {
-          const halfWidth = ribbonTrack.scrollWidth / 2;
-          if (halfWidth > 0) {
-            const sectionProgress = Math.max(0, (viewportH - rect.top) / (viewportH + rect.height));
-            // Slow glide multiplier (0.10 of halfWidth across the full section scroll)
-            const rawShift = sectionProgress * halfWidth * 0.10;
-            const wrappedShift = rawShift % halfWidth;
-            ribbonTrack.style.transform = `translate3d(${(-wrappedShift).toFixed(1)}px, 0, 0)`;
-          }
-        }
-      }
+      applyRibbonTransform();
 
       const albumsStrip = document.getElementById('featured-albums-strip');
       if (albumsStrip) {
@@ -73,6 +93,7 @@ function startContinuousScrollEngine() {
 
   window.addEventListener('resize', updateScrollEffects, { passive: true });
   updateScrollEffects();
+  window.requestAnimationFrame(stepSlowDrift);
 }
 
 function setupScrollObserver() {
