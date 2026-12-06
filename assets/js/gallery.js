@@ -480,6 +480,13 @@ async function discoverFeaturedFolderPhotos() {
   renderHeroSlots();
 }
 
+function extractNumericOrderKey(name) {
+  const str = String(name || '');
+  const match = str.match(/(\d+)/);
+  if (!match) return Number.MAX_SAFE_INTEGER;
+  return parseInt(match[1], 10);
+}
+
 async function discoverScrollerFolderPhotos() {
   const folder = (window.SCROLLER_FOLDER_CONFIG && window.SCROLLER_FOLDER_CONFIG.folder) || 'assets/img/scroller';
   const manifestFiles = Array.isArray(window.SCROLLER_FOLDER_CONFIG && window.SCROLLER_FOLDER_CONFIG.files)
@@ -489,7 +496,7 @@ async function discoverScrollerFolderPhotos() {
   const discovered = [];
   const seenSrc = new Set();
 
-  const addFile = (rawName) => {
+  const addFile = (rawName, orderRank = 0) => {
     if (!rawName || !isImageFilename(rawName)) return;
     const src = buildAssetSrc(folder, rawName);
     if (!src || seenSrc.has(src)) return;
@@ -502,20 +509,47 @@ async function discoverScrollerFolderPhotos() {
       src,
       featured: true,
       fromScrollerFolder: true,
+      _sortRank: orderRank,
       order: discovered.length
     });
   };
 
-  manifestFiles.forEach(addFile);
+  manifestFiles.forEach((f, i) => addFile(f, i));
   const listing = await listDirectoryEntries(folder);
-  listing.files.forEach(addFile);
 
+  // Scan numbered subfolders inside assets/img/scroller/ (e.g., 01/, 02/, 03/) in numeric order first
   if (listing.dirs && listing.dirs.length) {
-    for (const subDir of listing.dirs) {
+    const sortedDirs = [...listing.dirs].sort((a, b) => {
+      const na = extractNumericOrderKey(a);
+      const nb = extractNumericOrderKey(b);
+      if (na !== nb) return na - nb;
+      return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+    });
+
+    for (let dIdx = 0; dIdx < sortedDirs.length; dIdx++) {
+      const subDir = sortedDirs[dIdx];
       const subRes = await listDirectoryEntries(`${folder}/${subDir}`);
-      subRes.files.forEach((f) => addFile(`${subDir}/${f}`));
+      const sortedSubFiles = [...(subRes.files || [])].sort((a, b) =>
+        String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' })
+      );
+      sortedSubFiles.forEach((f, fIdx) => {
+        addFile(`${subDir}/${f}`, dIdx * 10000 + fIdx);
+      });
     }
   }
+
+  // Also include any root-level files in assets/img/scroller/
+  const sortedRootFiles = [...(listing.files || [])].sort((a, b) =>
+    String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' })
+  );
+  sortedRootFiles.forEach((f, rIdx) => {
+    addFile(f, 1000000 + rIdx);
+  });
+
+  discovered.sort((a, b) => (a._sortRank ?? a.order) - (b._sortRank ?? b.order));
+  discovered.forEach((item, idx) => {
+    item.order = idx;
+  });
 
   if (discovered.length) {
     STUDIO_STATE.scrollerFolderPhotos = discovered;
@@ -1290,8 +1324,7 @@ function renderRibbon() {
             <span class="px-2.5 py-0.5 rounded-full bg-white text-[#18241E] text-[10px] font-mono font-bold border border-[#DCE7E1]">Frame ${numStr}</span>
             <span class="text-[11px] text-[#55655C] mt-2">${esc(label)}</span>
           </div>
-          <div class="px-3.5 py-1.5 h-[52px] bg-white flex flex-col justify-center">
-            <span class="text-[8px] uppercase tracking-wider text-[#2D6A4F] font-bold leading-none">Frame ${numStr} • assets/img/scroller/</span>
+          <div class="px-3.5 py-1.5 h-[52px] bg-white flex items-center">
             <p class="font-display font-bold text-xs text-[#18241E] truncate leading-tight">${esc(label)}</p>
           </div>
         </div>
@@ -1315,16 +1348,11 @@ function renderRibbon() {
     }
   }
 
-  const singleCycleHtml = halfCyclePhotos.map((p, idx) => {
-    const numStr = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
-    const colName = p.subcategory
-      ? `${p.categoryLabel || getCollectionLabel(p.category)} • ${p.subcategoryLabel || getSubcollectionLabel(p.category, p.subcategory)}`
-      : (p.categoryLabel || getCollectionLabel(p.category));
+  const singleCycleHtml = halfCyclePhotos.map((p) => {
     return `
       <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[308px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white cursor-pointer flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1" onclick="openLightboxById('${esc(p.id)}')">
         <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" class="w-full h-64 shrink-0 object-cover border-b border-[#DCE7E1]" />
-        <div class="px-3.5 py-1.5 h-[52px] bg-white flex flex-col justify-center">
-          <span class="text-[8px] uppercase tracking-wider text-[#2D6A4F] font-bold leading-none">Frame ${numStr} • ${esc(colName)}</span>
+        <div class="px-3.5 py-1.5 h-[52px] bg-white flex items-center">
           <p class="font-display font-bold text-xs text-[#18241E] truncate leading-tight">${esc(p.title)}</p>
         </div>
       </div>
