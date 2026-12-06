@@ -1178,11 +1178,11 @@ function renderGallery() {
         subId && subId !== 'all' && subId !== '__general__'
           ? `assets/img/collections/${colId}/${subId}/`
           : `assets/img/collections/${colId}/`;
-      grid.innerHTML = `<p class="text-[#55655C] text-sm py-12">No photos in this section yet — add photos in Manage Studio or upload images to <code class="font-mono text-[#18241E]">${esc(pathHint)}</code>.</p>`;
+      grid.innerHTML = `<p class="text-[#55655C] text-sm py-12">No photos in this section yet — upload images to <code class="font-mono text-[#18241E]">${esc(pathHint)}</code>.</p>`;
     } else {
       const activeLabel = STUDIO_STATE.filter === 'all' ? 'All Photos' : getCollectionLabel(STUDIO_STATE.filter);
       const activeFolder = STUDIO_STATE.filter === 'all' ? 'landscape' : STUDIO_STATE.filter;
-      grid.innerHTML = `<p class="text-[#55655C] text-sm py-12">No photos in ${esc(activeLabel)} yet — add photos in Manage Studio or place images in assets/img/collections/${esc(activeFolder)}/.</p>`;
+      grid.innerHTML = `<p class="text-[#55655C] text-sm py-12">No photos in ${esc(activeLabel)} yet — place images in assets/img/collections/${esc(activeFolder)}/.</p>`;
     }
   } else {
     grid.innerHTML = STUDIO_STATE.visible
@@ -1235,7 +1235,7 @@ function renderFeaturedAlbums() {
   if (!featuredCols.length) {
     scroller.className = 'flex flex-wrap justify-center items-center gap-6 pb-4';
     scroller.innerHTML =
-      '<p class="text-sm text-[#55655C] py-6 text-center">No featured collections active. Open Manage Studio to feature or add a collection.</p>';
+      '<p class="text-sm text-[#55655C] py-6 text-center">No featured collections active yet — add collection folders inside assets/img/collections/.</p>';
     return;
   }
 
