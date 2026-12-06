@@ -12,24 +12,24 @@ html { scroll-behavior: smooth; }
 }
 
 #gallery-masonry.masonry-grid {
-  column-count: 1;
-  column-gap: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1.5rem;
 }
 
 @media (min-width: 640px) {
   #gallery-masonry.masonry-grid {
-    column-count: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1024px) {
   #gallery-masonry.masonry-grid {
-    column-count: 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 #gallery-masonry .masonry-item {
-  break-inside: avoid;
-  page-break-inside: avoid;
-  margin-bottom: 1.5rem;
+  width: 100%;
+  margin-bottom: 0;
 }

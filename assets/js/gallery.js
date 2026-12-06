@@ -1157,11 +1157,13 @@ function renderGallery() {
           ? `${p.categoryLabel || getCollectionLabel(p.category)} • ${p.subcategoryLabel || getSubcollectionLabel(p.category, p.subcategory)}`
           : p.categoryLabel || getCollectionLabel(p.category);
         return `
-      <figure class="masonry-item group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1]" onclick="openLightbox(${i})">
-        <img src="${esc(p.src)}" alt="${esc(p.title)}" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" loading="lazy" class="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.03]" />
-        <figcaption class="p-4">
+      <figure class="masonry-item group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] flex flex-col justify-between" onclick="openLightbox(${i})">
+        <div class="w-full h-64 sm:h-72 overflow-hidden bg-[#F5F8F6] border-b border-[#DCE7E1]">
+          <img src="${esc(p.src)}" alt="${esc(p.title)}" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" loading="lazy" class="w-full h-full object-cover block transition-transform duration-500 group-hover:scale-[1.03]" />
+        </div>
+        <figcaption class="p-4 bg-white">
           <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">${esc(badge)}</span>
-          <p class="font-display font-bold text-sm text-[#18241E] mt-0.5">${esc(p.title)}</p>
+          <p class="font-display font-bold text-sm text-[#18241E] mt-0.5 truncate">${esc(p.title)}</p>
         </figcaption>
       </figure>`;
       })
@@ -1171,15 +1173,11 @@ function renderGallery() {
 }
 
 function filterAlbum(id) {
-  if (id === 'all') {
-    STUDIO_STATE.workViewMode = 'photos';
-    STUDIO_STATE.activeCollectionId = null;
-    STUDIO_STATE.activeSubcategoryId = 'all';
-    STUDIO_STATE.filter = 'all';
-    renderGallery();
-    return;
-  }
-  openCollectionPhotos(id, 'all');
+  STUDIO_STATE.workViewMode = 'photos';
+  STUDIO_STATE.activeCollectionId = null;
+  STUDIO_STATE.activeSubcategoryId = 'all';
+  STUDIO_STATE.filter = id || 'all';
+  renderGallery();
 }
 
 function nudgeFeaturedSlider(dir) {
