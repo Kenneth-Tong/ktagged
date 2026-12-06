@@ -32,7 +32,8 @@
               DEFAULT: '#F2F5F1',
               dark: '#18241C',
               border: '#D8E2D9',
-              muted: '#526358'
+              muted: '#526358',
+              btn: '#9EB0A2'
             }
           }
         }
@@ -53,6 +54,15 @@
 
     .font-editorial {
       font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* Hide scrollbar on horizontal carousel while preserving wheel & arrow scroll */
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
     }
 
     /* Smooth scroll-reveal animations */
@@ -256,7 +266,7 @@
         </div>
       </div>
 
-      <!-- 02 Continuous Archive (SWAPPED TO LIGHT SAGE/ALABASTER PALETTE) -->
+      <!-- 02 Continuous Archive (Light Sage/Alabaster Palette, Faster Scroll + Wider Cards) -->
       <div id="scroll-ribbon-section" class="py-14 bg-sage text-sage-dark overflow-hidden border-y border-sage-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 flex items-center justify-between">
           <div>
@@ -268,46 +278,46 @@
           </button>
         </div>
 
-        <div id="horizontal-scroll-track" class="flex gap-5 px-6 will-change-transform">
-          <div class="shrink-0 w-64 sm:w-72 rounded-3xl overflow-hidden border border-sage-border bg-white shadow-sm cursor-pointer" onclick="openLightbox('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=85', 'Executive & ERAS Portrait', 'Headshots & Editorial • 85mm f/1.4')">
-            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=700&q=80" alt="Executive & ERAS Portrait" class="w-full h-72 object-cover" />
-            <div class="p-4">
+        <div id="horizontal-scroll-track" class="flex gap-6 px-6 will-change-transform">
+          <div class="shrink-0 w-80 sm:w-96 rounded-3xl overflow-hidden border border-sage-border bg-white shadow-sm cursor-pointer" onclick="openLightbox('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=85', 'Executive & ERAS Portrait', 'Headshots & Editorial • 85mm f/1.4')">
+            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=800&q=80" alt="Executive & ERAS Portrait" class="w-full h-72 object-cover" />
+            <div class="p-5">
               <span class="text-[10px] uppercase tracking-wider text-terracotta font-bold">Headshots &amp; Editorial</span>
-              <p class="font-display font-bold text-sm text-sage-dark mt-0.5">Executive &amp; ERAS Portrait</p>
+              <p class="font-display font-bold text-base text-sage-dark mt-0.5">Executive &amp; ERAS Portrait</p>
             </div>
           </div>
-          <div class="shrink-0 w-64 sm:w-72 rounded-3xl overflow-hidden border border-sage-border bg-white shadow-sm cursor-pointer" onclick="openLightbox('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=85', 'College Hall Spring Graduates', 'Portraits & Graduation • 35mm f/1.4')">
-            <img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=700&q=80" alt="College Hall Spring Graduates" class="w-full h-72 object-cover" />
-            <div class="p-4">
+          <div class="shrink-0 w-80 sm:w-96 rounded-3xl overflow-hidden border border-sage-border bg-white shadow-sm cursor-pointer" onclick="openLightbox('https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=85', 'College Hall Spring Graduates', 'Portraits & Graduation • 35mm f/1.4')">
+            <img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80" alt="College Hall Spring Graduates" class="w-full h-72 object-cover" />
+            <div class="p-5">
               <span class="text-[10px] uppercase tracking-wider text-terracotta font-bold">Portraits &amp; Graduation</span>
-              <p class="font-display font-bold text-sm text-sage-dark mt-0.5">College Hall Spring Graduates</p>
+              <p class="font-display font-bold text-base text-sage-dark mt-0.5">College Hall Spring Graduates</p>
             </div>
           </div>
-          <div class="shrink-0 w-64 sm:w-72 rounded-3xl overflow-hidden border border-sage-border bg-white shadow-sm cursor-pointer" onclick="openLightbox('https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=900&q=85', 'Philadelphia Gala & Keynote', 'Events & Athletics • 24-70mm f/2.8')">
-            <img src="https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=700&q=80" alt="Philadelphia Gala & Keynote" class="w-full h-72 object-cover" />
-            <div class="p-4">
+          <div class="shrink-0 w-80 sm:w-96 rounded-3xl overflow-hidden border border-sage-border bg-white shadow-sm cursor-pointer" onclick="openLightbox('https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=900&q=85', 'Philadelphia Gala & Keynote', 'Events & Athletics • 24-70mm f/2.8')">
+            <img src="https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80" alt="Philadelphia Gala & Keynote" class="w-full h-72 object-cover" />
+            <div class="p-5">
               <span class="text-[10px] uppercase tracking-wider text-terracotta font-bold">Events &amp; Athletics</span>
-              <p class="font-display font-bold text-sm text-sage-dark mt-0.5">Philadelphia Gala &amp; Keynote</p>
+              <p class="font-display font-bold text-base text-sage-dark mt-0.5">Philadelphia Gala &amp; Keynote</p>
             </div>
           </div>
-          <div class="shrink-0 w-64 sm:w-72 rounded-3xl overflow-hidden border border-sage-border bg-white shadow-sm cursor-pointer" onclick="openLightbox('https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=900&q=85', 'Rittenhouse Editorial Headshot', 'Headshots & Editorial • 85mm f/1.8')">
-            <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=700&q=80" alt="Rittenhouse Editorial Headshot" class="w-full h-72 object-cover" />
-            <div class="p-4">
+          <div class="shrink-0 w-80 sm:w-96 rounded-3xl overflow-hidden border border-sage-border bg-white shadow-sm cursor-pointer" onclick="openLightbox('https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=900&q=85', 'Rittenhouse Editorial Headshot', 'Headshots & Editorial • 85mm f/1.8')">
+            <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80" alt="Rittenhouse Editorial Headshot" class="w-full h-72 object-cover" />
+            <div class="p-5">
               <span class="text-[10px] uppercase tracking-wider text-terracotta font-bold">Headshots &amp; Editorial</span>
-              <p class="font-display font-bold text-sm text-sage-dark mt-0.5">Rittenhouse Editorial Headshot</p>
+              <p class="font-display font-bold text-base text-sage-dark mt-0.5">Rittenhouse Editorial Headshot</p>
             </div>
           </div>
-          <div class="shrink-0 w-64 sm:w-72 rounded-3xl overflow-hidden border border-sage-border bg-white shadow-sm cursor-pointer" onclick="openLightbox('https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=85', 'Varsity Track & Field Invitational', 'Events & Athletics • 70-200mm f/2.8')">
-            <img src="https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=700&q=80" alt="Varsity Track & Field Invitational" class="w-full h-72 object-cover" />
-            <div class="p-4">
+          <div class="shrink-0 w-80 sm:w-96 rounded-3xl overflow-hidden border border-sage-border bg-white shadow-sm cursor-pointer" onclick="openLightbox('https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=85', 'Varsity Track & Field Invitational', 'Events & Athletics • 70-200mm f/2.8')">
+            <img src="https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=800&q=80" alt="Varsity Track & Field Invitational" class="w-full h-72 object-cover" />
+            <div class="p-5">
               <span class="text-[10px] uppercase tracking-wider text-terracotta font-bold">Events &amp; Athletics</span>
-              <p class="font-display font-bold text-sm text-sage-dark mt-0.5">Varsity Track &amp; Field</p>
+              <p class="font-display font-bold text-base text-sage-dark mt-0.5">Varsity Track &amp; Field</p>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 03 Side-Scroll Collections / Featured Albums (SWAPPED TO DARK FOREST/ESPRESSO PALETTE) -->
+      <!-- 03 Side-Scroll Collections / Featured Albums (Dark Forest Palette, Hidden Scrollbar, Arrows + Wheel Only) -->
       <div id="featured-albums-strip" class="py-16 bg-sage-dark text-alabaster border-b border-white/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
@@ -319,10 +329,10 @@
             </div>
 
             <div class="flex items-center gap-2.5">
-              <button type="button" onclick="scrollAlbumsCarousel(-320)" class="w-10 h-10 rounded-full border border-white/20 bg-white/5 hover:bg-terracotta text-alabaster flex items-center justify-center transition-colors" aria-label="Scroll left">
+              <button type="button" onclick="scrollAlbumsCarousel(-360)" class="w-10 h-10 rounded-full border border-white/20 bg-white/5 hover:bg-terracotta text-alabaster flex items-center justify-center transition-colors" aria-label="Scroll left">
                 ←
               </button>
-              <button type="button" onclick="scrollAlbumsCarousel(320)" class="w-10 h-10 rounded-full border border-white/20 bg-white/5 hover:bg-terracotta text-alabaster flex items-center justify-center transition-colors" aria-label="Scroll right">
+              <button type="button" onclick="scrollAlbumsCarousel(360)" class="w-10 h-10 rounded-full border border-white/20 bg-white/5 hover:bg-terracotta text-alabaster flex items-center justify-center transition-colors" aria-label="Scroll right">
                 →
               </button>
               <button type="button" onclick="switchPage('work')" class="px-5 py-2.5 rounded-full border border-white/20 bg-white/5 hover:bg-white hover:text-sage-dark text-alabaster font-display font-bold text-xs transition-colors">
@@ -331,10 +341,10 @@
             </div>
           </div>
 
-          <div id="albums-carousel" class="flex gap-6 overflow-x-auto pb-4 scroll-smooth">
+          <div id="albums-carousel" class="no-scrollbar flex gap-6 overflow-x-auto pb-2 scroll-smooth">
             <!-- Album 01 -->
-            <div onclick="openAlbumFromHome('Portraits & Graduation')" class="shrink-0 w-72 sm:w-80 rounded-[2rem] overflow-hidden bg-white/5 border border-white/10 hover:border-gold/50 transition-all cursor-pointer group">
-              <div class="h-64 bg-white/[0.04] p-5 flex flex-col justify-between">
+            <div onclick="openAlbumFromHome('Portraits & Graduation')" class="shrink-0 w-72 sm:w-80 rounded-[2rem] overflow-hidden bg-white/[0.06] border border-white/10 hover:border-gold/50 transition-all cursor-pointer group">
+              <div class="h-64 p-5 flex flex-col justify-between">
                 <span class="self-start px-3.5 py-1 rounded-full bg-espresso/90 text-alabaster text-[11px] font-bold">
                   Album 01 • 3 Photos
                 </span>
@@ -353,8 +363,8 @@
             </div>
 
             <!-- Album 02 -->
-            <div onclick="openAlbumFromHome('Headshots & Editorial')" class="shrink-0 w-72 sm:w-80 rounded-[2rem] overflow-hidden bg-white/5 border border-white/10 hover:border-gold/50 transition-all cursor-pointer group">
-              <div class="h-64 bg-white/[0.04] p-5 flex flex-col justify-between">
+            <div onclick="openAlbumFromHome('Headshots & Editorial')" class="shrink-0 w-72 sm:w-80 rounded-[2rem] overflow-hidden bg-white/[0.06] border border-white/10 hover:border-gold/50 transition-all cursor-pointer group">
+              <div class="h-64 p-5 flex flex-col justify-between">
                 <span class="self-start px-3.5 py-1 rounded-full bg-espresso/90 text-alabaster text-[11px] font-bold">
                   Album 02 • 3 Photos
                 </span>
@@ -373,8 +383,8 @@
             </div>
 
             <!-- Album 03 -->
-            <div onclick="openAlbumFromHome('Events & Athletics')" class="shrink-0 w-72 sm:w-80 rounded-[2rem] overflow-hidden bg-white/5 border border-white/10 hover:border-gold/50 transition-all cursor-pointer group">
-              <div class="h-64 bg-white/[0.04] p-5 flex flex-col justify-between">
+            <div onclick="openAlbumFromHome('Events & Athletics')" class="shrink-0 w-72 sm:w-80 rounded-[2rem] overflow-hidden bg-white/[0.06] border border-white/10 hover:border-gold/50 transition-all cursor-pointer group">
+              <div class="h-64 p-5 flex flex-col justify-between">
                 <span class="self-start px-3.5 py-1 rounded-full bg-espresso/90 text-alabaster text-[11px] font-bold">
                   Album 03 • 3 Photos
                 </span>
@@ -393,8 +403,8 @@
             </div>
 
             <!-- Album 04 -->
-            <div onclick="openAlbumFromHome('All Work')" class="shrink-0 w-72 sm:w-80 rounded-[2rem] overflow-hidden bg-white/5 border border-white/10 hover:border-gold/50 transition-all cursor-pointer group">
-              <div class="h-64 bg-white/[0.04] p-5 flex flex-col justify-between">
+            <div onclick="openAlbumFromHome('All Work')" class="shrink-0 w-72 sm:w-80 rounded-[2rem] overflow-hidden bg-white/[0.06] border border-white/10 hover:border-gold/50 transition-all cursor-pointer group">
+              <div class="h-64 p-5 flex flex-col justify-between">
                 <span class="self-start px-3.5 py-1 rounded-full bg-espresso/90 text-alabaster text-[11px] font-bold">
                   Album 04 • All Work
                 </span>
@@ -415,59 +425,118 @@
         </div>
       </div>
 
-      <!-- 04 Transparent Session Packages ($75 / hour included) -->
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-        <div class="rounded-[2.5rem] bg-alabaster-warm border border-espresso/10 p-8 sm:p-12 reveal-up">
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+      <!-- 04 Transparent Session Packages (Styled to Match Reference Screenshot) -->
+      <div class="bg-sage py-16 sm:py-24 border-b border-sage-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal-up">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
             <div>
-              <span class="text-xs font-bold uppercase tracking-[0.2em] text-terracotta">Session Rates</span>
-              <h2 class="font-display font-extrabold text-3xl text-espresso mt-2">Transparent Session Packages</h2>
+              <span class="inline-block px-3.5 py-1 rounded-full bg-sage-border/70 text-sage-muted text-[11px] font-bold uppercase tracking-[0.2em]">
+                Booking Basics
+              </span>
+              <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-sage-dark mt-3">Transparent Session Packages</h2>
             </div>
-            <button onclick="switchPage('booking')" class="self-start md:self-auto px-6 py-3 rounded-full bg-espresso hover:bg-terracotta text-alabaster font-display font-bold text-xs sm:text-sm transition-colors">
-              Go to Full Booking Form →
+            <button onclick="switchPage('booking')" class="self-start sm:self-auto px-6 py-3 rounded-full bg-sage-dark hover:bg-terracotta text-alabaster font-display font-bold text-xs sm:text-sm transition-colors shadow-sm">
+              Reserve Your Date
             </button>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="p-7 rounded-3xl bg-alabaster-card border border-espresso/10 flex flex-col justify-between">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            <!-- Solo Session ($50 / 30 min) -->
+            <div class="p-8 rounded-[1.75rem] bg-white border border-sage-border shadow-sm flex flex-col justify-between">
               <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-terracotta">Express Portrait</span>
-                <div class="mt-2 flex items-baseline gap-1">
-                  <span class="font-display font-extrabold text-3xl text-espresso">$50</span>
-                  <span class="text-xs font-semibold text-espresso-muted">/ 30 min</span>
+                <span class="inline-block px-3 py-1 rounded-full bg-sage text-sage-muted text-[10px] font-bold uppercase tracking-[0.18em]">
+                  Solo Session
+                </span>
+                <div class="mt-5 flex items-baseline gap-1.5">
+                  <span class="font-display font-extrabold text-4xl sm:text-5xl text-sage-dark">$50</span>
+                  <span class="text-xs font-medium text-sage-muted">/ 30 min</span>
                 </div>
-                <p class="text-xs text-espresso-muted mt-3 leading-relaxed">Single campus or Center City location, 15+ edited high-resolution selects, 48-hour gallery turnaround.</p>
+                <p class="text-xs sm:text-sm text-sage-muted mt-4 leading-relaxed">
+                  Ideal for LinkedIn, ERAS residency applications, and clean studio or outdoor portraits.
+                </p>
+                <ul class="mt-6 space-y-2.5 text-xs sm:text-sm text-sage-muted">
+                  <li class="flex items-center gap-2.5">
+                    <span class="text-sage-dark font-bold">✓</span>
+                    <span>30-minute guided portrait session</span>
+                  </li>
+                  <li class="flex items-center gap-2.5">
+                    <span class="text-sage-dark font-bold">✓</span>
+                    <span>1 campus or studio location</span>
+                  </li>
+                  <li class="flex items-center gap-2.5">
+                    <span class="text-sage-dark font-bold">✓</span>
+                    <span>5 high-resolution retouched edits</span>
+                  </li>
+                </ul>
               </div>
-              <button onclick="selectPackageAndBook('Portraits & Graduation')" class="mt-6 w-full py-3 rounded-full bg-alabaster-warm hover:bg-espresso hover:text-alabaster text-espresso font-display font-bold text-xs transition-colors">
-                Book $50 Express Session
+              <button onclick="selectPackageAndBook('Headshots & Editorial')" class="mt-8 w-full py-3.5 rounded-full bg-white hover:bg-sage text-sage-dark border border-sage-border font-display font-bold text-xs sm:text-sm transition-colors">
+                Select Individual
               </button>
             </div>
 
-            <div class="p-7 rounded-3xl bg-alabaster-card border-2 border-terracotta shadow-md flex flex-col justify-between">
+            <!-- Most Popular ($100 / 45 min - Dark Card) -->
+            <div class="p-8 rounded-[1.75rem] bg-sage-dark text-alabaster border border-sage-dark shadow-xl flex flex-col justify-between">
               <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-terracotta">Signature Editorial</span>
-                <div class="mt-2 flex items-baseline gap-1">
-                  <span class="font-display font-extrabold text-3xl text-espresso">$100</span>
-                  <span class="text-xs font-semibold text-espresso-muted">/ 45 min</span>
+                <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-alabaster/80 text-[10px] font-bold uppercase tracking-[0.18em]">
+                  Most Popular
+                </span>
+                <div class="mt-5 flex items-baseline gap-1.5">
+                  <span class="font-display font-extrabold text-4xl sm:text-5xl text-white">$100</span>
+                  <span class="text-xs font-medium text-alabaster/65">/ 45 min</span>
                 </div>
-                <p class="text-xs text-espresso-muted mt-3 leading-relaxed">Up to 2 locations and 2 outfit looks, 30+ color-graded selects, ideal for graduation milestones and ERAS/LinkedIn headshots.</p>
+                <p class="text-xs sm:text-sm text-alabaster/75 mt-4 leading-relaxed">
+                  Designed for graduation groups, organizations, and multi-spot campus portraits.
+                </p>
+                <ul class="mt-6 space-y-2.5 text-xs sm:text-sm text-alabaster/80">
+                  <li class="flex items-center gap-2.5">
+                    <span class="text-sage-btn font-bold">✓</span>
+                    <span>45-minute session (up to 5 people)</span>
+                  </li>
+                  <li class="flex items-center gap-2.5">
+                    <span class="text-sage-btn font-bold">✓</span>
+                    <span>Up to 2 nearby locations</span>
+                  </li>
+                  <li class="flex items-center gap-2.5">
+                    <span class="text-sage-btn font-bold">✓</span>
+                    <span>12 high-resolution retouched edits</span>
+                  </li>
+                </ul>
               </div>
-              <button onclick="selectPackageAndBook('Headshots & Editorial')" class="mt-6 w-full py-3 rounded-full bg-espresso hover:bg-terracotta text-alabaster font-display font-bold text-xs transition-colors">
-                Book $100 Signature Session
+              <button onclick="selectPackageAndBook('Portraits & Graduation')" class="mt-8 w-full py-3.5 rounded-full bg-sage-btn hover:bg-gold text-sage-dark font-display font-bold text-xs sm:text-sm transition-colors">
+                Select Group Session
               </button>
             </div>
 
-            <div class="p-7 rounded-3xl bg-alabaster-card border border-espresso/10 flex flex-col justify-between">
+            <!-- Full Coverage ($75 / hour) -->
+            <div class="p-8 rounded-[1.75rem] bg-white border border-sage-border shadow-sm flex flex-col justify-between">
               <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-terracotta">Events &amp; Group Coverage</span>
-                <div class="mt-2 flex items-baseline gap-1">
-                  <span class="font-display font-extrabold text-3xl text-espresso">$75</span>
-                  <span class="text-xs font-semibold text-espresso-muted">/ hour</span>
+                <span class="inline-block px-3 py-1 rounded-full bg-sage text-sage-muted text-[10px] font-bold uppercase tracking-[0.18em]">
+                  Full Coverage
+                </span>
+                <div class="mt-5 flex items-baseline gap-1.5">
+                  <span class="font-display font-extrabold text-4xl sm:text-5xl text-sage-dark">$75</span>
+                  <span class="text-xs font-medium text-sage-muted">/ hour</span>
                 </div>
-                <p class="text-xs text-espresso-muted mt-3 leading-relaxed">Hourly documentary coverage for student formals, cultural showcases, varsity meets, or multi-grad group walks.</p>
+                <p class="text-xs sm:text-sm text-sage-muted mt-4 leading-relaxed">
+                  Comprehensive candid and posed coverage for student formals, panels, and athletic events.
+                </p>
+                <ul class="mt-6 space-y-2.5 text-xs sm:text-sm text-sage-muted">
+                  <li class="flex items-center gap-2.5">
+                    <span class="text-sage-dark font-bold">✓</span>
+                    <span>Unlimited candid &amp; group coverage</span>
+                  </li>
+                  <li class="flex items-center gap-2.5">
+                    <span class="text-sage-dark font-bold">✓</span>
+                    <span>Full curated online delivery gallery</span>
+                  </li>
+                  <li class="flex items-center gap-2.5">
+                    <span class="text-sage-dark font-bold">✓</span>
+                    <span>48-hour priority highlight delivery</span>
+                  </li>
+                </ul>
               </div>
-              <button onclick="selectPackageAndBook('Events & Athletics')" class="mt-6 w-full py-3 rounded-full bg-alabaster-warm hover:bg-espresso hover:text-alabaster text-espresso font-display font-bold text-xs transition-colors">
-                Book $75/hr Coverage
+              <button onclick="selectPackageAndBook('Events & Athletics')" class="mt-8 w-full py-3.5 rounded-full bg-white hover:bg-sage text-sage-dark border border-sage-border font-display font-bold text-xs sm:text-sm transition-colors">
+                Select Event Coverage
               </button>
             </div>
           </div>
@@ -971,6 +1040,17 @@
       if (el) el.scrollBy({ left: offset, behavior: 'smooth' });
     }
 
+    function setupCarouselWheelScroll() {
+      const el = document.getElementById('albums-carousel');
+      if (!el) return;
+      el.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          el.scrollLeft += e.deltaY * 1.4;
+        }
+      }, { passive: false });
+    }
+
     function toggleMobileMenu() {
       const menu = document.getElementById('mobile-menu');
       if (menu) menu.classList.toggle('hidden');
@@ -1334,7 +1414,7 @@
             if (rect.top < viewportH && rect.bottom > 0) {
               const sectionProgress = (viewportH - rect.top) / (viewportH + rect.height);
               const maxShift = Math.max(0, ribbonTrack.scrollWidth - window.innerWidth + 64);
-              const translateX = -Math.min(maxShift, Math.max(0, sectionProgress * maxShift * 1.15));
+              const translateX = -Math.min(maxShift, Math.max(0, sectionProgress * maxShift * 2.25));
               ribbonTrack.style.transform = `translate3d(${translateX.toFixed(1)}px, 0, 0)`;
             }
           }
@@ -1400,6 +1480,7 @@
       updateInquiryUI();
       setupScrollObserver();
       startContinuousScrollEngine();
+      setupCarouselWheelScroll();
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
