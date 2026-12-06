@@ -925,12 +925,6 @@ function renderSubcollectionTabs() {
     html += pill(sc.id, sc.label, count);
   });
 
-  // Also show an "Uncategorized / General" filter if there are root-level photos alongside subfolders
-  const rootPhotos = colPhotos.filter((p) => !p.subcategory);
-  if (subcats.length > 0 && rootPhotos.length > 0) {
-    html += pill('__general__', 'General', rootPhotos.length);
-  }
-
   subBar.innerHTML = html;
 }
 

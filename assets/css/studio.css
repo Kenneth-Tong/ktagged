@@ -10,3 +10,26 @@ html { scroll-behavior: smooth; }
 .collection-card {
   will-change: transform;
 }
+
+#gallery-masonry.masonry-grid {
+  column-count: 1;
+  column-gap: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  #gallery-masonry.masonry-grid {
+    column-count: 2;
+  }
+}
+
+@media (min-width: 1024px) {
+  #gallery-masonry.masonry-grid {
+    column-count: 3;
+  }
+}
+
+#gallery-masonry .masonry-item {
+  break-inside: avoid;
+  page-break-inside: avoid;
+  margin-bottom: 1.5rem;
+}
