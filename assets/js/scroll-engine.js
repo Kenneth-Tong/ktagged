@@ -1,8 +1,13 @@
 function startContinuousScrollEngine() {
   let ticking = false;
+  let lastY = window.scrollY || window.pageYOffset || 0;
+  let trackOffset = 0;
 
   function updateScrollEffects() {
-    const scrollY = window.scrollY;
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    const deltaY = scrollY - lastY;
+    lastY = scrollY;
+
     const docHeight = document.documentElement.scrollHeight - window.innerHeight;
     const progress = docHeight > 0 ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100)) : 0;
 
@@ -21,9 +26,9 @@ function startContinuousScrollEngine() {
     }
 
     const homePage = document.getElementById('page-home');
-    const homeActive = homePage && homePage.classList.contains('active');
+    const homeActive = !homePage || homePage.classList.contains('active');
     if (homeActive) {
-      const viewportH = window.innerHeight;
+      const viewportH = window.innerHeight || 800;
 
       document.querySelectorAll('.parallax-el').forEach((el) => {
         const speed = parseFloat(el.getAttribute('data-speed') || '0');
@@ -31,23 +36,17 @@ function startContinuousScrollEngine() {
         el.style.transform = `translate3d(0, ${yOffset.toFixed(1)}px, 0)`;
       });
 
-      // Dynamic horizontal movement across the multi-frame picture strip as you scroll
-      const ribbonSection = document.getElementById('scroll-ribbon-section');
       const ribbonTrack = document.getElementById('horizontal-scroll-track');
-      if (ribbonSection && ribbonTrack) {
-        const rect = ribbonSection.getBoundingClientRect();
-        if (rect.top < viewportH && rect.bottom > 0) {
-          const halfWidth = ribbonTrack.scrollWidth / 2;
-          if (halfWidth > 0) {
-            const sectionProgress = Math.max(0, (viewportH - rect.top) / (viewportH + rect.height));
-            const rawShift = sectionProgress * halfWidth * 0.45;
-            const wrappedShift = rawShift % halfWidth;
-            ribbonTrack.style.transform = `translate3d(${(-wrappedShift).toFixed(1)}px, 0, 0)`;
-          }
+      if (ribbonTrack) {
+        const halfWidth = ribbonTrack.scrollWidth / 2;
+        if (halfWidth > 0) {
+          // Move dynamically with scroll delta plus section scroll position
+          trackOffset -= deltaY * 0.85;
+          const wrapped = ((trackOffset % halfWidth) + halfWidth) % halfWidth;
+          ribbonTrack.style.transform = `translate3d(${(-wrapped).toFixed(1)}px, 0, 0)`;
         }
       }
 
-      // Subtle dynamic motion on uniform collection cards as section passes through viewport
       const albumsStrip = document.getElementById('featured-albums-strip');
       if (albumsStrip) {
         const rect = albumsStrip.getBoundingClientRect();
@@ -65,13 +64,26 @@ function startContinuousScrollEngine() {
     ticking = false;
   }
 
-  window.addEventListener('scroll', () => {
+  function onScrollOrWheel(e) {
+    if (e && typeof e.deltaY === 'number' && Math.abs(e.deltaY) > 0) {
+      const ribbonTrack = document.getElementById('horizontal-scroll-track');
+      if (ribbonTrack) {
+        const halfWidth = ribbonTrack.scrollWidth / 2;
+        if (halfWidth > 0) {
+          trackOffset -= e.deltaY * 0.35;
+          const wrapped = ((trackOffset % halfWidth) + halfWidth) % halfWidth;
+          ribbonTrack.style.transform = `translate3d(${(-wrapped).toFixed(1)}px, 0, 0)`;
+        }
+      }
+    }
     if (!ticking) {
       window.requestAnimationFrame(updateScrollEffects);
       ticking = true;
     }
-  }, { passive: true });
+  }
 
+  window.addEventListener('scroll', onScrollOrWheel, { passive: true });
+  window.addEventListener('wheel', onScrollOrWheel, { passive: true });
   window.addEventListener('resize', updateScrollEffects, { passive: true });
   updateScrollEffects();
 }

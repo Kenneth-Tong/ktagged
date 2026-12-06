@@ -41,6 +41,48 @@ const RIBBON_FRAME_LABELS = [
 ];
 
 
+
+function getImgFallbackCandidates(src) {
+  if (!src || src.startsWith('data:') || src.startsWith('http')) return [];
+  const clean = src.replace(/^\/+/, '');
+  const basePath = (window.location.pathname || '/').replace(/[^/]*$/, '');
+  const candidates = [];
+  if (!src.startsWith('/')) {
+    candidates.push('/' + clean);
+  }
+  if (basePath && basePath !== '/') {
+    candidates.push((basePath + clean).replace(/\/+/g, '/'));
+  }
+  if (/\.jpeg$/i.test(clean)) {
+    candidates.push(clean.replace(/\.jpeg$/i, '.jpg'));
+    candidates.push('/' + clean.replace(/\.jpeg$/i, '.jpg'));
+  } else if (/\.jpg$/i.test(clean)) {
+    candidates.push(clean.replace(/\.jpg$/i, '.jpeg'));
+    candidates.push('/' + clean.replace(/\.jpg$/i, '.jpeg'));
+  }
+  return [...new Set(candidates)].filter((c) => c !== src);
+}
+
+function smartImgError(imgEl, fallbackSelector) {
+  if (!imgEl) return;
+  const currentSrc = imgEl.getAttribute('src') || '';
+  let tried = [];
+  try {
+    tried = JSON.parse(imgEl.getAttribute('data-tried-srcs') || '[]');
+  } catch (e) {
+    tried = [];
+  }
+  if (!tried.includes(currentSrc)) tried.push(currentSrc);
+  const candidates = getImgFallbackCandidates(imgEl.getAttribute('data-orig-src') || currentSrc);
+  const nextSrc = candidates.find((c) => !tried.includes(c));
+  if (nextSrc) {
+    imgEl.setAttribute('data-tried-srcs', JSON.stringify(tried));
+    imgEl.setAttribute('src', nextSrc);
+    return;
+  }
+  handleImgError(imgEl, fallbackSelector);
+}
+
 function handleImgError(imgEl, fallbackSelector) {
   if (!imgEl) return;
   imgEl.style.display = 'none';
@@ -741,6 +783,8 @@ function renderHeroSlots() {
       img.src = photo.src;
       img.alt = photo.title || 'Featured Frame';
       img.className = 'hero-dynamic-img absolute inset-0 w-full h-full object-cover z-0';
+      img.setAttribute('data-orig-src', photo.src);
+      img.onerror = function() { smartImgError(this); };
       el.insertBefore(img, el.firstChild);
       if (captionTag) captionTag.textContent = photo.fromFeaturedFolder ? 'Featured' : getCollectionLabel(photo.category);
       if (captionTitle) captionTitle.textContent = photo.title || 'K.Tagged Studio';
@@ -1054,7 +1098,7 @@ function renderGallery() {
           : p.categoryLabel || getCollectionLabel(p.category);
         return `
       <figure class="masonry-item group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1]" onclick="openLightbox(${i})">
-        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.03]" />
+        <img src="${esc(p.src)}" alt="${esc(p.title)}" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" loading="lazy" class="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.03]" />
         <figcaption class="p-4">
           <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">${esc(badge)}</span>
           <p class="font-display font-bold text-sm text-[#18241E] mt-0.5">${esc(p.title)}</p>
@@ -1175,13 +1219,13 @@ function renderRibbon() {
       const numStr = n < 10 ? `0${n}` : `${n}`;
       return `
         <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[380px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1">
-          <div class="h-[316px] w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col items-center justify-center p-4 text-center">
+          <div class="h-[336px] w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col items-center justify-center p-4 text-center">
             <span class="px-2.5 py-0.5 rounded-full bg-white text-[#18241E] text-[10px] font-mono font-bold border border-[#DCE7E1]">Frame ${numStr}</span>
             <span class="text-[11px] text-[#55655C] mt-2">${esc(label)}</span>
           </div>
-          <div class="px-4 py-2.5 h-[64px] bg-white flex flex-col justify-center">
-            <span class="text-[9px] uppercase tracking-wider text-[#2D6A4F] font-bold leading-tight">Frame ${numStr} • assets/img/scroller/</span>
-            <p class="font-display font-bold text-xs sm:text-sm text-[#18241E] truncate leading-snug">${esc(label)}</p>
+          <div class="px-3.5 py-1.5 h-[44px] bg-white flex flex-col justify-center">
+            <span class="text-[8px] uppercase tracking-wider text-[#2D6A4F] font-bold leading-none">Frame ${numStr} • assets/img/scroller/</span>
+            <p class="font-display font-bold text-xs text-[#18241E] truncate leading-tight">${esc(label)}</p>
           </div>
         </div>
       `;
@@ -1211,10 +1255,10 @@ function renderRibbon() {
       : (p.categoryLabel || getCollectionLabel(p.category));
     return `
       <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[380px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white cursor-pointer flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1" onclick="openLightboxById('${esc(p.id)}')">
-        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-[316px] shrink-0 object-cover border-b border-[#DCE7E1]" />
-        <div class="px-4 py-2.5 h-[64px] bg-white flex flex-col justify-center">
-          <span class="text-[9px] uppercase tracking-wider text-[#2D6A4F] font-bold leading-tight">Frame ${numStr} • ${esc(colName)}</span>
-          <p class="font-display font-bold text-xs sm:text-sm text-[#18241E] truncate leading-snug">${esc(p.title)}</p>
+        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" class="w-full h-[336px] shrink-0 object-cover border-b border-[#DCE7E1]" />
+        <div class="px-3.5 py-1.5 h-[44px] bg-white flex flex-col justify-center">
+          <span class="text-[8px] uppercase tracking-wider text-[#2D6A4F] font-bold leading-none">Frame ${numStr} • ${esc(colName)}</span>
+          <p class="font-display font-bold text-xs text-[#18241E] truncate leading-tight">${esc(p.title)}</p>
         </div>
       </div>
     `;
