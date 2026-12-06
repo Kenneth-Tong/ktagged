@@ -100,7 +100,7 @@ async function listDirectoryEntries(dirUrl) {
   const seenDirs = new Set();
   const seenFiles = new Set();
 
-  // 1. Try GitHub Contents API when hosted on GitHub Pages so folders & files are discovered dynamically
+  // 1. Try GitHub Contents API when hosted on GitHub Pages
   const gh = detectGitHubRepoInfo();
   if (gh && gh.repo) {
     try {
@@ -128,7 +128,7 @@ async function listDirectoryEntries(dirUrl) {
     } catch (e) {}
   }
 
-  // 2. Fallback: HTTP directory listing (for local dev servers like python -m http.server, Live Server, Caddy, Nginx)
+  // 2. Try HTTP directory listing (for local servers or hosts with autoindex)
   if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
     try {
       const res = await fetch(`${cleanPath}/`, { cache: 'no-store' });
@@ -187,12 +187,9 @@ async function discoverFeaturedFolderPhotos() {
     });
   };
 
+  manifestFeatured.forEach(pushFeatured);
   const dirListing = await listDirectoryEntries(featuredFolder);
-  if (dirListing.files.length) {
-    dirListing.files.forEach(pushFeatured);
-  } else {
-    manifestFeatured.forEach(pushFeatured);
-  }
+  dirListing.files.forEach(pushFeatured);
 
   STUDIO_STATE.featuredFolderPhotos = found;
   renderHeroSlots();
@@ -224,12 +221,9 @@ async function discoverScrollerFolderPhotos() {
     });
   };
 
+  manifestFiles.forEach(addFile);
   const listing = await listDirectoryEntries(folder);
-  if (listing.files.length) {
-    listing.files.forEach(addFile);
-  } else {
-    manifestFiles.forEach(addFile);
-  }
+  listing.files.forEach(addFile);
 
   STUDIO_STATE.scrollerFolderPhotos = discovered;
   renderRibbon();
@@ -240,7 +234,6 @@ function humanizeFolderTitle(folderSlug) {
   const clean = String(folderSlug || '').trim();
   if (!clean) return 'Collection';
   if (clean.toLowerCase() === 'landscape' || clean.toLowerCase() === 'landscapes') return 'Landscape';
-  // If the folder already has uppercase letters (like "Events" or "Portraits"), preserve its clean title
   if (/[A-Z]/.test(clean) && !/[-_]/.test(clean)) {
     return clean;
   }
@@ -294,35 +287,40 @@ async function syncCollectionsFromManifestAndFolders(showAlert = false) {
   const manifestCols = Array.isArray(manifest.collections) ? manifest.collections : [];
   let addedAny = false;
 
-  // Always strip old legacy placeholder collections unless they have real photos or were explicitly created manually
+  // Always strip old legacy placeholder collections unless explicitly created manually
   STUDIO_STATE.collections = STUDIO_STATE.collections.filter(
     (c) => !LEGACY_PLACEHOLDER_IDS.has(c.id) || c.manual === true
   );
 
-  // Discover real subfolders in assets/img/collections/
+  // Always register collections declared in COLLECTIONS_MANIFEST first so slider & tabs are never blank
+  manifestCols.forEach((entry) => {
+    if (!entry || !entry.id) return;
+    const actualFolder = entry.folderName || entry.id;
+    const col = ensureCollectionForFolder(actualFolder, entry.title);
+    if (Array.isArray(entry.files)) {
+      entry.files.forEach((fname) => {
+        const cleanFile = String(fname || '').trim();
+        if (!cleanFile) return;
+        const src = buildAssetSrc(`${baseFolder}/${actualFolder}`, cleanFile);
+        const beforeLen = STUDIO_STATE.photos.length;
+        addFolderPhotoIfMissing(col, src, formatTitleFromFilename(cleanFile));
+        if (STUDIO_STATE.photos.length > beforeLen) addedAny = true;
+      });
+    }
+  });
+
+  // Also discover any subfolders & images directly inside assets/img/collections/
   const rootListing = await listDirectoryEntries(baseFolder);
-  const validFolderSlugs = new Set();
-
   if (rootListing.dirs.length > 0) {
-    // Live folder listing succeeded: ONLY folders physically inside assets/img/collections/ are valid
-    rootListing.dirs.forEach((d) => validFolderSlugs.add(slugifyCategory(d)));
-  } else {
-    // Static/offline fallback: use collections declared in collections-manifest.js
+    const discoveredSlugs = new Set(rootListing.dirs.map((d) => slugifyCategory(d)));
     manifestCols.forEach((entry) => {
-      if (entry && entry.id) validFolderSlugs.add(slugifyCategory(entry.id));
+      if (entry && entry.id) discoveredSlugs.add(slugifyCategory(entry.id));
     });
-  }
 
-  // Strictly remove any collection not present in validFolderSlugs (unless added manually by the user)
-  STUDIO_STATE.collections = STUDIO_STATE.collections.filter(
-    (c) => validFolderSlugs.has(c.id) || c.manual === true
-  );
-  STUDIO_STATE.photos = STUDIO_STATE.photos.filter(
-    (p) => validFolderSlugs.has(p.category) || STUDIO_STATE.collections.some((c) => c.id === p.category && c.manual === true)
-  );
+    STUDIO_STATE.collections = STUDIO_STATE.collections.filter(
+      (c) => discoveredSlugs.has(c.id) || c.manual === true
+    );
 
-  if (rootListing.dirs.length > 0) {
-    // Load directly from discovered folders in assets/img/collections/<FolderName>/
     for (const actualFolderName of rootListing.dirs) {
       const slug = slugifyCategory(actualFolderName);
       const manifestMatch = manifestCols.find((m) => slugifyCategory(m.id) === slug);
@@ -332,42 +330,13 @@ async function syncCollectionsFromManifestAndFolders(showAlert = false) {
       );
 
       const subListing = await listDirectoryEntries(`${baseFolder}/${actualFolderName}`);
-      const filesToLoad = subListing.files.length
-        ? subListing.files
-        : (manifestMatch && Array.isArray(manifestMatch.files) ? manifestMatch.files : []);
-
-      // Remove stale photos from this collection that no longer exist in the folder
-      if (subListing.files.length) {
-        const allowedSrcs = new Set(subListing.files.map((fn) => buildAssetSrc(`${baseFolder}/${actualFolderName}`, fn)));
-        STUDIO_STATE.photos = STUDIO_STATE.photos.filter(
-          (p) => p.category !== col.id || allowedSrcs.has(p.src) || p.src.startsWith('data:')
-        );
-      }
-
-      filesToLoad.forEach((fileName) => {
+      subListing.files.forEach((fileName) => {
         const src = buildAssetSrc(`${baseFolder}/${actualFolderName}`, fileName);
         const beforeLen = STUDIO_STATE.photos.length;
         addFolderPhotoIfMissing(col, src, formatTitleFromFilename(fileName));
         if (STUDIO_STATE.photos.length > beforeLen) addedAny = true;
       });
     }
-  } else {
-    // Load from collections-manifest.js using exact folderName casing
-    manifestCols.forEach((entry) => {
-      if (!entry || !entry.id) return;
-      const actualFolder = entry.folderName || entry.title || entry.id;
-      const col = ensureCollectionForFolder(actualFolder, entry.title);
-      if (Array.isArray(entry.files)) {
-        entry.files.forEach((fname) => {
-          const cleanFile = String(fname || '').trim();
-          if (!cleanFile) return;
-          const src = buildAssetSrc(`${baseFolder}/${actualFolder}`, cleanFile);
-          const beforeLen = STUDIO_STATE.photos.length;
-          addFolderPhotoIfMissing(col, src, formatTitleFromFilename(cleanFile));
-          if (STUDIO_STATE.photos.length > beforeLen) addedAny = true;
-        });
-      }
-    });
   }
 
   await discoverFeaturedFolderPhotos();
@@ -376,7 +345,7 @@ async function syncCollectionsFromManifestAndFolders(showAlert = false) {
   if (showAlert) {
     alert(
       addedAny
-        ? 'Synced collections directly from your img folders and loaded new photos!'
+        ? 'Synced collections from folders and loaded new photos!'
         : `Synced ${getCollections().length} collection(s) from your img/collections folder.`
     );
   }
@@ -399,7 +368,7 @@ function handleFolderUpload(event) {
 
   const relPath = imageFiles[0].webkitRelativePath || '';
   const parts = relPath.split('/').filter(Boolean);
-  let rawFolderName = 'Landscape';
+  let rawFolderName = 'landscape';
   if (parts.length >= 2) {
     const parent = parts[parts.length - 2];
     rawFolderName = parent.toLowerCase() === 'collections' ? parts[parts.length - 1] : parent;

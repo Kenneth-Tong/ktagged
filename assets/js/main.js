@@ -1,4 +1,4 @@
-function initApp() {
+async function initApp() {
   try {
     STUDIO_STATE.inquiries = JSON.parse(localStorage.getItem('ktagged_inquiries_v2') || '[]');
   } catch (e) {
@@ -15,9 +15,17 @@ function initApp() {
     dateInput.value = upcoming.toISOString().split('T')[0];
   }
 
-  if (typeof syncCollectionsFromManifestAndFolders === 'function') syncCollectionsFromManifestAndFolders(false);
+  // Render immediately from manifest/stored state, then await folder & GitHub discovery and re-render
   renderAllDynamicViews();
-  if (typeof discoverScrollerFolderPhotos === 'function') discoverScrollerFolderPhotos();
+
+  if (typeof syncCollectionsFromManifestAndFolders === 'function') {
+    await syncCollectionsFromManifestAndFolders(false);
+  }
+  if (typeof discoverScrollerFolderPhotos === 'function') {
+    await discoverScrollerFolderPhotos();
+  }
+
+  renderAllDynamicViews();
   updateInquiryUI();
   setupScrollObserver();
   startContinuousScrollEngine();
