@@ -102,7 +102,6 @@ h1, h2, h3, .font-display {
 
 #horizontal-scroll-track {
   will-change: transform;
-  transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .collection-card {
