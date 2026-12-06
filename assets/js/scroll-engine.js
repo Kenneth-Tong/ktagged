@@ -36,11 +36,13 @@ function startContinuousScrollEngine() {
       if (ribbonSection && ribbonTrack) {
         const rect = ribbonSection.getBoundingClientRect();
         if (rect.top < viewportH && rect.bottom > 0) {
-          const sectionProgress = (viewportH - rect.top) / (viewportH + rect.height);
           const halfWidth = ribbonTrack.scrollWidth / 2;
-          const maxShift = Math.max(0, halfWidth - window.innerWidth * 0.35);
-          const translateX = -Math.min(maxShift, Math.max(0, sectionProgress * maxShift * 1.25));
-          ribbonTrack.style.transform = `translate3d(${translateX.toFixed(1)}px, 0, 0)`;
+          if (halfWidth > 0) {
+            const sectionProgress = Math.max(0, (viewportH - rect.top) / (viewportH + rect.height));
+            const rawShift = sectionProgress * halfWidth * 1.5;
+            const wrappedShift = rawShift % halfWidth;
+            ribbonTrack.style.transform = `translate3d(${(-wrappedShift).toFixed(1)}px, 0, 0)`;
+          }
         }
       }
 

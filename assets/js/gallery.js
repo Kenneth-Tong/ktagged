@@ -362,10 +362,20 @@ function renderRibbon() {
     return;
   }
 
-  const featuredOrAll = photos.filter((p) => p.featured !== false);
-  const pool = featuredOrAll.length ? featuredOrAll : photos;
-  const recent = pool.slice(0, 10);
-  const items = recent.map((p, idx) => {
+  // Build a rich photo-only sequence (featured photos first, then remaining photos, tiled up to at least 12 frames)
+  const featuredPhotos = photos.filter((p) => p.featured !== false);
+  const nonFeatured = photos.filter((p) => p.featured === false);
+  const orderedPhotos = [...featuredPhotos, ...nonFeatured];
+
+  const expandedPhotos = [];
+  while (expandedPhotos.length < Math.max(12, orderedPhotos.length)) {
+    for (let i = 0; i < orderedPhotos.length; i++) {
+      expandedPhotos.push(orderedPhotos[i]);
+      if (expandedPhotos.length >= Math.max(12, orderedPhotos.length)) break;
+    }
+  }
+
+  const singleCycleHtml = expandedPhotos.map((p, idx) => {
     const numStr = idx + 1 < 10 ? `0${idx + 1}` : `${idx + 1}`;
     const colName = p.categoryLabel || getCollectionLabel(p.category);
     return `
@@ -379,7 +389,8 @@ function renderRibbon() {
     `;
   }).join('');
 
-  track.innerHTML = items.length < 4 ? `${items}${items}${items}` : `${items}${items}`;
+  // Duplicate twice so continuous/seamless scroll never hits an end or pause
+  track.innerHTML = `${singleCycleHtml}${singleCycleHtml}`;
 }
 
 function renderAllDynamicViews() {
