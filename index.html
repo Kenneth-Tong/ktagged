@@ -182,10 +182,6 @@
                 class="w-10 h-10 rounded-full bg-sage hover:bg-sage-tint border border-sage-border text-forest flex items-center justify-center text-sm font-bold transition-colors">
                 →
               </button>
-              <button type="button" onclick="toggleStudioManager(true)"
-                class="px-5 py-2.5 rounded-full bg-sage hover:bg-sage-tint border border-sage-border text-forest font-display font-bold text-xs sm:text-sm transition-colors">
-                Manage Studio
-              </button>
               <button type="button" onclick="switchPage('work')"
                 class="px-5 py-2.5 rounded-full bg-white hover:bg-sage-tint border border-sage-border text-forest font-display font-bold text-xs sm:text-sm transition-colors">
                 All Collections
@@ -430,27 +426,7 @@
               </div>
             </div>
 
-            <div class="p-6 sm:p-8 rounded-[2rem] bg-white border border-sage-border space-y-3">
-              <h3 class="font-display font-extrabold text-lg text-forest mb-2">Common Questions</h3>
-              <div class="border-b border-sage-border pb-3">
-                <button type="button" onclick="toggleFaq(1)" class="w-full flex items-center justify-between text-left font-display font-bold text-sm text-forest py-1">
-                  <span>What if it rains on our shoot date?</span>
-                  <span id="faq-icon-1" class="text-forest-accent font-bold text-lg">+</span>
-                </button>
-                <p id="faq-body-1" class="hidden text-xs text-forest-muted mt-2 leading-relaxed">
-                  Weather reschedules are completely free—we monitor forecasts 24 hours ahead and move to your backup date or an indoor architectural spot.
-                </p>
-              </div>
-              <div class="pb-1">
-                <button type="button" onclick="toggleFaq(2)" class="w-full flex items-center justify-between text-left font-display font-bold text-sm text-forest py-1">
-                  <span>Can we split a graduation session with friends?</span>
-                  <span id="faq-icon-2" class="text-forest-accent font-bold text-lg">+</span>
-                </button>
-                <p id="faq-body-2" class="hidden text-xs text-forest-muted mt-2 leading-relaxed">
-                  Yes—group commencement sessions include both individual cap-and-gown portraits and full group shots across campus landmarks.
-                </p>
-              </div>
-            </div>
+
 
 
 
@@ -538,6 +514,28 @@
                 <button type="button" onclick="resetBookingForm()" class="px-6 py-3 rounded-full bg-forest text-white font-display font-bold text-xs">
                   Submit Another Inquiry
                 </button>
+              </div>
+
+              <div class="mt-8 pt-8 border-t border-sage-border space-y-3">
+                <h3 class="font-display font-extrabold text-lg text-forest mb-2">Common Questions</h3>
+                <div class="border-b border-sage-border pb-3">
+                  <button type="button" onclick="toggleFaq(1)" class="w-full flex items-center justify-between text-left font-display font-bold text-sm text-forest py-1">
+                    <span>What if it rains on our shoot date?</span>
+                    <span id="faq-icon-1" class="text-forest-accent font-bold text-lg">+</span>
+                  </button>
+                  <p id="faq-body-1" class="hidden text-xs text-forest-muted mt-2 leading-relaxed">
+                    Weather reschedules are completely free—we monitor forecasts 24 hours ahead and move to your backup date or an indoor architectural spot.
+                  </p>
+                </div>
+                <div class="pb-1">
+                  <button type="button" onclick="toggleFaq(2)" class="w-full flex items-center justify-between text-left font-display font-bold text-sm text-forest py-1">
+                    <span>Can we split a graduation session with friends?</span>
+                    <span id="faq-icon-2" class="text-forest-accent font-bold text-lg">+</span>
+                  </button>
+                  <p id="faq-body-2" class="hidden text-xs text-forest-muted mt-2 leading-relaxed">
+                    Yes—group commencement sessions include both individual cap-and-gown portraits and full group shots across campus landmarks.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
