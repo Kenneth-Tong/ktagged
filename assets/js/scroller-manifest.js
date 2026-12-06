@@ -1,7 +1,7 @@
-/* Dedicated slider folder configuration: assets/img/scroller/
-   Add image filenames here for static hosts that disable directory listings,
-   or drop images directly into assets/img/scroller/ when directory listings are enabled. */
+/* Dedicated slider folder configuration: assets/img/scroller/ */
 window.SCROLLER_FOLDER_CONFIG = {
   folder: 'assets/img/scroller',
-  files: []
+  files: [
+    'DSC_1942.jpeg'
+  ]
 };

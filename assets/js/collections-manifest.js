@@ -1,15 +1,27 @@
-/* Manifest for folders under assets/img/collections/ and featured home images under assets/img/featured/.
-   - Any folder in assets/img/collections/<folder-slug>/ becomes a collection (e.g., "landscape" -> "Landscape").
-   - Any image in assets/img/featured/ powers the first images (Hero Slot 01 & Hero Slot 02) on the home page.
-   - When served via HTTP/HTTPS (such as GitHub Pages with directory indexing or local server),
-     gallery.js also dynamically discovers subfolders & image files directly from the folder URLs. */
+/* Manifest for folders under assets/img/collections/, assets/img/featured/, and assets/img/scroller/.
+   Also includes automatic GitHub Contents API discovery when hosted on *.github.io (or configured via githubRepo)
+   so any new folder or image pushed to assets/img/ appears automatically without manual edits. */
 window.COLLECTIONS_MANIFEST = {
   baseFolder: 'assets/img/collections',
   featuredFolder: 'assets/img/featured',
-  featuredFiles: [],
+  githubRepo: '',
+  githubBranch: 'main',
+  featuredFiles: [
+    'DSC_0562.jpeg',
+    'IMG_9470.jpeg'
+  ],
   collections: [
     {
+      id: 'events',
+      folderName: 'events',
+      title: 'Events',
+      subtitle: 'Open collection photos →',
+      featured: true,
+      files: []
+    },
+    {
       id: 'landscape',
+      folderName: 'landscape',
       title: 'Landscape',
       subtitle: 'Open collection photos →',
       featured: true,
@@ -28,6 +40,14 @@ window.COLLECTIONS_MANIFEST = {
         'DSC_3298 1.jpeg',
         'DSC_7086.jpeg'
       ]
+    },
+    {
+      id: 'portraits',
+      folderName: 'portraits',
+      title: 'Portraits',
+      subtitle: 'Open collection photos →',
+      featured: true,
+      files: []
     }
   ]
 };
