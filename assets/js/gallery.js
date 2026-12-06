@@ -696,7 +696,8 @@ function saveStudioData(rerender = true) {
     localStorage.setItem(STORAGE_KEYS.collections, JSON.stringify(STUDIO_STATE.collections));
   } catch (e) {}
   try {
-    localStorage.setItem(STORAGE_KEYS.photos, JSON.stringify(STUDIO_STATE.photos));
+    const slimPhotos = STUDIO_STATE.photos.filter((p) => !String(p.src || '').startsWith('data:'));
+    localStorage.setItem(STORAGE_KEYS.photos, JSON.stringify(slimPhotos));
   } catch (e) {}
   try {
     localStorage.setItem(STORAGE_KEYS.hero, JSON.stringify(STUDIO_STATE.heroIds));
@@ -1218,12 +1219,12 @@ function renderRibbon() {
       const n = idx + 1;
       const numStr = n < 10 ? `0${n}` : `${n}`;
       return `
-        <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[380px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1">
-          <div class="h-[336px] w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col items-center justify-center p-4 text-center">
+        <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[308px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1">
+          <div class="h-64 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col items-center justify-center p-4 text-center">
             <span class="px-2.5 py-0.5 rounded-full bg-white text-[#18241E] text-[10px] font-mono font-bold border border-[#DCE7E1]">Frame ${numStr}</span>
             <span class="text-[11px] text-[#55655C] mt-2">${esc(label)}</span>
           </div>
-          <div class="px-3.5 py-1.5 h-[44px] bg-white flex flex-col justify-center">
+          <div class="px-3.5 py-1.5 h-[52px] bg-white flex flex-col justify-center">
             <span class="text-[8px] uppercase tracking-wider text-[#2D6A4F] font-bold leading-none">Frame ${numStr} • assets/img/scroller/</span>
             <p class="font-display font-bold text-xs text-[#18241E] truncate leading-tight">${esc(label)}</p>
           </div>
@@ -1254,9 +1255,9 @@ function renderRibbon() {
       ? `${p.categoryLabel || getCollectionLabel(p.category)} • ${p.subcategoryLabel || getSubcollectionLabel(p.category, p.subcategory)}`
       : (p.categoryLabel || getCollectionLabel(p.category));
     return `
-      <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[380px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white cursor-pointer flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1" onclick="openLightboxById('${esc(p.id)}')">
-        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" class="w-full h-[336px] shrink-0 object-cover border-b border-[#DCE7E1]" />
-        <div class="px-3.5 py-1.5 h-[44px] bg-white flex flex-col justify-center">
+      <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[308px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white cursor-pointer flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1" onclick="openLightboxById('${esc(p.id)}')">
+        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" class="w-full h-64 shrink-0 object-cover border-b border-[#DCE7E1]" />
+        <div class="px-3.5 py-1.5 h-[52px] bg-white flex flex-col justify-center">
           <span class="text-[8px] uppercase tracking-wider text-[#2D6A4F] font-bold leading-none">Frame ${numStr} • ${esc(colName)}</span>
           <p class="font-display font-bold text-xs text-[#18241E] truncate leading-tight">${esc(p.title)}</p>
         </div>
@@ -1312,7 +1313,7 @@ function syncSubcollectionOptionsForPhotoForm() {
   const subcats = getSubcategoriesForCollection(colId);
 
   subEl.innerHTML =
-    `<option value="">General (Root Folder)</option>` +
+    `<option value="">All / Main Category</option>` +
     subcats.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('');
 
   if (prevSub && subcats.some((s) => s.id === prevSub)) {
@@ -1417,7 +1418,7 @@ function populateStudioManager() {
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="min-w-0 flex-1">
                 <p class="font-display font-bold text-xs sm:text-sm text-[#18241E] truncate">${esc(c.title)} <span class="text-[#55655C] font-normal">(${count})</span></p>
-                <p class="text-[11px] font-mono text-[#55655C] truncate">folder: assets/img/collections/${esc(c.folderName || c.id)}/</p>
+                <p class="text-[11px] text-[#55655C] truncate">${esc(c.title)}${subcats.length ? ' • ' + subcats.map(s => s.label).join(', ') : ''}</p>
               </div>
               <div class="flex items-center gap-1.5">
                 <button type="button" onclick="toggleCollectionFeatured('${esc(c.id)}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${
@@ -1629,7 +1630,7 @@ function handleAddPhoto(e) {
       alert('Please choose an image file or enter an image URL/path.');
       return;
     }
-    STUDIO_STATE.photos.push({
+    const newPhoto = {
       id: `photo-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       title,
       category,
@@ -1639,11 +1640,16 @@ function handleAddPhoto(e) {
       src: srcVal,
       featured,
       order: STUDIO_STATE.photos.length
-    });
+    };
+    STUDIO_STATE.photos.push(newPhoto);
     if (titleEl) titleEl.value = '';
     if (urlEl) urlEl.value = '';
     if (fileEl) fileEl.value = '';
-    saveStudioData(true);
+    try {
+      saveStudioData(true);
+    } catch (err) {
+      renderAllDynamicViews();
+    }
   };
 
   if (file) {
