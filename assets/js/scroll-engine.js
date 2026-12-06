@@ -17,7 +17,7 @@ function startContinuousScrollEngine() {
     if (rect.top < viewportH && rect.bottom > 0) {
       const sectionProgress = Math.max(0, (viewportH - rect.top) / (viewportH + rect.height));
       // Very slow scroll multiplier (0.025 of halfWidth across the entire section scroll)
-      scrollShift = sectionProgress * halfWidth * 0.025;
+      scrollShift = sectionProgress * halfWidth * 0.006;
     }
 
     const totalShift = (scrollShift + autoDriftPx) % halfWidth;
@@ -28,7 +28,7 @@ function startContinuousScrollEngine() {
     if (lastTimestamp !== null) {
       const dtSec = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
       // Very slow continuous glide (~14 pixels per second)
-      autoDriftPx += dtSec * 14;
+      autoDriftPx += dtSec * 3.5;
     }
     lastTimestamp = timestamp;
     applyRibbonTransform();
