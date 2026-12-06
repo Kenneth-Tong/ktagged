@@ -1,6 +1,7 @@
-# K.Tagged Studio
-- Text: edit index.html (search for "EDIT HERE" to jump between sections)
-- Colors: top of index.html, the `tailwind.config` block (terracotta = main green accent)
-- Photos: put them in assets/img/portfolio/<category-folder>/ and commit to main
-- New category: just make a new folder inside assets/img/portfolio/
-- Full guide: see the chat instructions
+# K.Tagged Photography Studio
+
+Ready-to-upload static site for GitHub Pages.
+
+## Dynamic Photos & Collections
+- Click **Manage Studio** on the home page (or **+ Add Photos & Collections** on Selected Work) to add photos or collections, toggle **Featured** status, reorder items (`↑` / `↓`), rename/remove collections, and **Export JSON** / **Import JSON**.
+- You can also place images inside `assets/img/portfolio/<collection-id>/` and reference them by relative path or in `assets/js/data.js`.

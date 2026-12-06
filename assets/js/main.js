@@ -5,6 +5,9 @@ function initApp() {
     STUDIO_STATE.inquiries = [];
   }
 
+  loadStudioData();
+  window.PORTFOLIO_ITEMS = getPhotos();
+
   const dateInput = document.getElementById('book-date');
   if (dateInput) {
     const upcoming = new Date();
@@ -12,9 +15,7 @@ function initApp() {
     dateInput.value = upcoming.toISOString().split('T')[0];
   }
 
-  renderGallery();
-  renderFeaturedAlbums();
-  renderRibbon();
+  renderAllDynamicViews();
   updateInquiryUI();
   setupScrollObserver();
   startContinuousScrollEngine();

@@ -14,16 +14,18 @@ function startContinuousScrollEngine() {
     const header = document.getElementById('main-header');
     if (header) {
       if (scrollY > 14) {
-        header.classList.add('shadow-sm');
+        header.classList.add('shadow-xs');
       } else {
-        header.classList.remove('shadow-sm');
+        header.classList.remove('shadow-xs');
       }
     }
 
     const homePage = document.getElementById('page-home');
     const homeActive = homePage && homePage.classList.contains('active');
     if (homeActive) {
-      document.querySelectorAll('.parallax-el').forEach(el => {
+      const viewportH = window.innerHeight;
+
+      document.querySelectorAll('.parallax-el').forEach((el) => {
         const speed = parseFloat(el.getAttribute('data-speed') || '0');
         const yOffset = scrollY * speed;
         el.style.transform = `translate3d(0, ${yOffset.toFixed(1)}px, 0)`;
@@ -33,12 +35,25 @@ function startContinuousScrollEngine() {
       const ribbonTrack = document.getElementById('horizontal-scroll-track');
       if (ribbonSection && ribbonTrack) {
         const rect = ribbonSection.getBoundingClientRect();
-        const viewportH = window.innerHeight;
         if (rect.top < viewportH && rect.bottom > 0) {
           const sectionProgress = (viewportH - rect.top) / (viewportH + rect.height);
-          const maxShift = Math.max(0, ribbonTrack.scrollWidth - window.innerWidth + 64);
-          const translateX = -Math.min(maxShift, Math.max(0, sectionProgress * maxShift * 1.15));
+          const halfWidth = ribbonTrack.scrollWidth / 2;
+          const maxShift = Math.max(0, halfWidth - window.innerWidth * 0.35);
+          const translateX = -Math.min(maxShift, Math.max(0, sectionProgress * maxShift * 1.25));
           ribbonTrack.style.transform = `translate3d(${translateX.toFixed(1)}px, 0, 0)`;
+        }
+      }
+
+      const albumsStrip = document.getElementById('featured-albums-strip');
+      if (albumsStrip) {
+        const rect = albumsStrip.getBoundingClientRect();
+        if (rect.top < viewportH && rect.bottom > 0) {
+          const centeredRatio = (viewportH * 0.5 - (rect.top + rect.height * 0.5)) / viewportH;
+          albumsStrip.querySelectorAll('.collection-card').forEach((card, i) => {
+            const direction = i % 2 === 0 ? 1 : -1;
+            const driftX = centeredRatio * 10 * direction;
+            card.style.transform = `translate3d(${driftX.toFixed(1)}px, 0, 0)`;
+          });
         }
       }
     }
@@ -53,27 +68,28 @@ function startContinuousScrollEngine() {
     }
   }, { passive: true });
 
+  window.addEventListener('resize', updateScrollEffects, { passive: true });
   updateScrollEffects();
 }
 
 function setupScrollObserver() {
   const revealEls = document.querySelectorAll('.reveal-up, .reveal-scale');
   if (!('IntersectionObserver' in window)) {
-    revealEls.forEach(el => el.classList.add('is-visible'));
+    revealEls.forEach((el) => el.classList.add('is-visible'));
     return;
   }
 
   const observer = new IntersectionObserver((entries, obs) => {
-    entries.forEach(entry => {
+    entries.forEach((entry) => {
       if (entry.isIntersecting) {
         entry.target.classList.add('is-visible');
         obs.unobserve(entry.target);
       }
     });
   }, {
-    threshold: 0.1,
-    rootMargin: '0px 0px -35px 0px'
+    threshold: 0.08,
+    rootMargin: '0px 0px -25px 0px'
   });
 
-  revealEls.forEach(el => observer.observe(el));
+  revealEls.forEach((el) => observer.observe(el));
 }

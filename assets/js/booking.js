@@ -66,24 +66,24 @@ function updateInquiryUI() {
 
   if (inquiries.length === 0) {
     list.innerHTML = `
-      <div class="p-6 rounded-3xl bg-alabaster border border-espresso/10 text-center">
-        <p class="text-sm font-medium text-espresso">No session inquiries submitted yet.</p>
-        <p class="text-xs text-espresso-muted mt-1">Completed booking forms will appear here with their unique reference ID.</p>
+      <div class="p-6 rounded-3xl bg-sage border border-sage-border text-center">
+        <p class="text-sm font-medium text-forest">No session inquiries submitted yet.</p>
+        <p class="text-xs text-forest-muted mt-1">Completed booking forms will appear here with their unique reference ID.</p>
       </div>
     `;
     return;
   }
 
-  list.innerHTML = inquiries.map(item => `
-    <div class="p-5 rounded-3xl bg-alabaster border border-espresso/10 space-y-2">
+  list.innerHTML = inquiries.map((item) => `
+    <div class="p-5 rounded-3xl bg-sage border border-sage-border space-y-2">
       <div class="flex items-center justify-between">
-        <span class="font-mono text-xs font-bold text-terracotta-dark bg-terracotta-soft px-3 py-0.5 rounded-full">${item.refId}</span>
-        <span class="text-[11px] text-espresso-muted">${item.submittedAt}</span>
+        <span class="font-mono text-xs font-bold text-forest-accent bg-sage-tint px-3 py-0.5 rounded-full">${item.refId}</span>
+        <span class="text-[11px] text-forest-muted">${item.submittedAt}</span>
       </div>
-      <h4 class="font-display font-bold text-sm text-espresso">${item.type}</h4>
-      <p class="text-xs text-espresso font-medium">${item.name} • ${item.email}</p>
-      <p class="text-xs text-espresso-muted">Date: ${item.date} • ${item.location}</p>
-      ${item.notes ? `<p class="text-xs text-espresso-muted italic pt-1.5 border-t border-espresso/10">"${item.notes}"</p>` : ''}
+      <h4 class="font-display font-bold text-sm text-forest">${item.type}</h4>
+      <p class="text-xs text-forest font-medium">${item.name} • ${item.email}</p>
+      <p class="text-xs text-forest-muted">Date: ${item.date} • ${item.location}</p>
+      ${item.notes ? `<p class="text-xs text-forest-muted italic pt-1.5 border-t border-sage-border">"${item.notes}"</p>` : ''}
     </div>
   `).join('');
 }
