@@ -80,7 +80,7 @@ function getImgFallbackCandidates(src) {
   });
 
   // Also try GitHub raw URL fallback if hosted on GitHub Pages and local path is still propagating
-  const gh = detectGitHubRepoInfo();
+  const gh = _resolvedGitHubRepo || detectGitHubRepoInfo();
   if (gh && gh.repo && gh.branch) {
     const repoPath = decodedClean.startsWith('assets/') ? decodedClean : `assets/${decodedClean}`;
     candidates.push(`https://raw.githubusercontent.com/${gh.repo}/${encodeURIComponent(gh.branch)}/${encodeURI(repoPath)}`);
@@ -162,29 +162,70 @@ function buildAssetSrc(folderPath, fileName) {
   return `${cleanFolder}/${encodedParts}`;
 }
 
-function detectGitHubRepoInfo() {
+function getCandidateGitHubRepos() {
   const manifest = window.COLLECTIONS_MANIFEST || {};
   const branch = manifest.githubBranch || 'main';
-  if (manifest.githubRepo && manifest.githubRepo.includes('/')) {
-    return { repo: manifest.githubRepo.trim(), branch };
-  }
+  const candidates = [];
+  const pushRepo = (r) => {
+    const clean = String(r || '').trim().replace(/^\/+|\/+$/g, '');
+    if (clean && clean.includes('/') && !candidates.some((c) => c.repo === clean)) {
+      candidates.push({ repo: clean, branch });
+    }
+  };
+
+  if (manifest.githubRepo) pushRepo(manifest.githubRepo);
+
   const host = (window.location.hostname || '').toLowerCase();
   if (host.endsWith('.github.io')) {
     const owner = host.replace(/\.github\.io$/, '');
     const pathParts = (window.location.pathname || '/').split('/').filter(Boolean);
-    const repoName = pathParts[0] || `${owner}.github.io`;
-    return { repo: `${owner}/${repoName}`, branch };
+    if (pathParts[0]) pushRepo(`${owner}/${pathParts[0]}`);
+    pushRepo(`${owner}/${owner}.github.io`);
   }
-  return { repo: 'kenneth-tong/ktagged', branch };
+
+  // Scan page links for any github.com/<owner>/<repo> reference
+  try {
+    document.querySelectorAll('a[href*="github.com/"]').forEach((a) => {
+      const m = (a.getAttribute('href') || '').match(/github\.com\/([^/]+)\/([^/?#]+)/i);
+      if (m) pushRepo(`${m[1]}/${m[2].replace(/\.git$/, '')}`);
+    });
+  } catch (e) {}
+
+  pushRepo('kenneth-tong/ktagged');
+  pushRepo('kenneth-tong/kenneth-tong.github.io');
+  return candidates;
 }
 
+function detectGitHubRepoInfo() {
+  const list = getCandidateGitHubRepos();
+  return list[0] || null;
+}
+
+let _resolvedGitHubRepo = null;
 let _cachedGitHubTree = null;
 let _treePromise = null;
 
 async function _loadImageTree() {
-  // 1. Prefer live GitHub Git Tree API so swapped/moved files appear immediately without waiting for img-index.json
-  const gh = detectGitHubRepoInfo();
-  if (gh && gh.repo) {
+  // Load dims for thumbnails in background/parallel without blocking live tree
+  const dimsPromise = (async () => {
+    for (const indexUrl of ['assets/img-index.json', 'img-index.json']) {
+      try {
+        const idxRes = await fetch(`${indexUrl}?_cb=${Date.now()}`, { cache: 'no-store' });
+        if (idxRes.ok) {
+          const idxData = await idxRes.json();
+          if (idxData && idxData.dims) {
+            window.THUMB_SET = new Set(Object.keys(idxData.dims));
+          }
+          return idxData;
+        }
+      } catch (e) {}
+    }
+    return null;
+  })();
+
+  // 1. Try candidate GitHub repos via Git Tree API (finds every new subfolder & swapped file immediately)
+  const candidates = getCandidateGitHubRepos();
+  for (const gh of candidates) {
     for (const br of [gh.branch, 'main', 'master']) {
       if (!br) continue;
       try {
@@ -194,16 +235,10 @@ async function _loadImageTree() {
         });
         if (res.ok) {
           const data = await res.json();
-          if (data && Array.isArray(data.tree)) {
+          if (data && Array.isArray(data.tree) && data.tree.some((n) => n && n.path && n.path.includes('/collections/'))) {
+            _resolvedGitHubRepo = { repo: gh.repo, branch: br };
             _cachedGitHubTree = data.tree;
-            // Also load dims for thumbnails if available, without overriding the live tree
-            try {
-              const idxRes = await fetch('assets/img-index.json', { cache: 'no-cache' });
-              if (idxRes.ok) {
-                const idxData = await idxRes.json();
-                if (idxData && idxData.dims) window.THUMB_SET = new Set(Object.keys(idxData.dims));
-              }
-            } catch (e) {}
+            await dimsPromise;
             return _cachedGitHubTree;
           }
         }
@@ -211,19 +246,11 @@ async function _loadImageTree() {
     }
   }
 
-  // 2. Fallback to img-index.json
-  for (const indexUrl of ['assets/img-index.json', 'img-index.json']) {
-    try {
-      const res = await fetch(indexUrl, { cache: 'no-cache' });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && Array.isArray(data.files) && data.files.length) {
-          window.THUMB_SET = new Set(Object.keys(data.dims || {}));
-          _cachedGitHubTree = data.files.map((path) => ({ path, type: 'blob' }));
-          return _cachedGitHubTree;
-        }
-      }
-    } catch (e) {}
+  // 2. Fallback to img-index.json if GitHub API is unreachable or rate-limited
+  const idxData = await dimsPromise;
+  if (idxData && Array.isArray(idxData.files) && idxData.files.length) {
+    _cachedGitHubTree = idxData.files.map((path) => ({ path, type: 'blob' }));
+    return _cachedGitHubTree;
   }
 
   return null;
@@ -274,7 +301,7 @@ async function listDirectoryEntries(dirUrl) {
     }
   }
 
-  const gh = detectGitHubRepoInfo();
+  const gh = _resolvedGitHubRepo || detectGitHubRepoInfo();
   if (gh && gh.repo) {
     try {
       const apiUrl = `https://api.github.com/repos/${gh.repo}/contents/${encodeURI(cleanPath)}?ref=${encodeURIComponent(gh.branch)}&_cb=${Date.now()}`;
@@ -635,6 +662,10 @@ async function syncCollectionsFromManifestAndFolders(showAlert = false) {
   seedFromManifestSync();
 
   const rootListing = await listDirectoryEntries(baseFolder);
+  if (rootListing.dirs.length > 0) {
+    // Rebuild folder-sourced photos fresh so moved/renamed files & new subfolders never stay stale
+    STUDIO_STATE.photos = STUDIO_STATE.photos.filter((p) => String(p.src || '').startsWith('data:'));
+  }
   if (rootListing.dirs.length > 0) {
     const discoveredSlugs = new Set(rootListing.dirs.map((d) => slugifyCategory(d)));
     manifestCols.forEach((entry) => {

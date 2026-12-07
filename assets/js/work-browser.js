@@ -55,7 +55,7 @@
 
     for (const url of INDEX_URLS) {
       try {
-        const r = await fetch(url, { cache: 'no-cache' });
+        const r = await fetch(`${url}?_cb=${Date.now()}`, { cache: 'no-store' });
         if (r.ok) {
           const d = await r.json();
           const f = Array.isArray(d) ? d : d && d.files;
