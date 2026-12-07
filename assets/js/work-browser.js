@@ -66,7 +66,7 @@
       if (r.ok) {
         const d = await r.json();
         const f = Array.isArray(d) ? d : d && d.files;
-        if (Array.isArray(f) && f.length) return f;
+        if (Array.isArray(f) && f.length) return { paths: f, dims: (d && d.dims) || {} };
       }
     } catch (e) { /* fall through */ }
 
@@ -74,17 +74,17 @@
     if (typeof fetchGitHubImgTree === 'function') {
       try {
         const t = await fetchGitHubImgTree();
-        if (Array.isArray(t)) return t.filter((n) => n && n.type === 'blob').map((n) => n.path);
+        if (Array.isArray(t)) return { paths: t.filter((n) => n && n.type === 'blob').map((n) => n.path), dims: {} };
       } catch (e) { /* fall through */ }
     }
 
     // 3) walk folders (local dev servers with directory listing)
     const out = [];
     try { await crawl(ROOT, 0, out); } catch (e) { /* ignore */ }
-    return out;
+    return { paths: out, dims: {} };
   }
 
-  function buildItems(paths) {
+  function buildItems(paths, dims) {
     const prefix = `${ROOT}/`;
     const items = [];
     (paths || []).forEach((raw) => {
@@ -94,9 +94,13 @@
       if (segs.length < 2 || segs.some((s) => s.startsWith('.'))) return; // needs a category folder
       const folders = segs.slice(0, -1);
       const file = segs[segs.length - 1];
+      const src = `${ROOT}/${segs.map(encodeURIComponent).join('/')}`;
+      const d = dims && dims[p];
       items.push({
         id: `wb-${items.length}`,
-        src: `${ROOT}/${segs.map(encodeURIComponent).join('/')}`,
+        src,
+        thumb: typeof thumbSrc === 'function' ? thumbSrc(src) : src,
+        ratio: d && d[0] && d[1] ? `${d[0]} / ${d[1]}` : '',
         rel: segs.join('/'),
         title: prettyFile(file),
         folders,
@@ -111,16 +115,20 @@
     return items;
   }
 
+  // "Portraits", "portraits" and "01-portraits" are the same category: merge them.
+  const folderKey = (name) => slug(prettyFolder(name)) || String(name).toLowerCase();
+
   function buildTree(items) {
     const root = { name: '', title: 'All Work', path: [], children: new Map(), all: [] };
     items.forEach((it) => {
       let node = root;
       root.all.push(it);
       it.folders.forEach((f) => {
-        let child = node.children.get(f);
+        const key = folderKey(f);
+        let child = node.children.get(key);
         if (!child) {
-          child = { name: f, title: prettyFolder(f), path: node.path.concat(f), children: new Map(), all: [] };
-          node.children.set(f, child);
+          child = { name: key, title: prettyFolder(f), path: node.path.concat(key), children: new Map(), all: [] };
+          node.children.set(key, child);
         }
         node = child;
         node.all.push(it);
@@ -167,21 +175,36 @@
 
     const wrap = document.createElement('div');
     wrap.id = 'wb-controls';
-    wrap.className = 'space-y-3';
+    wrap.className = 'rounded-3xl bg-white border border-[#DCE7E1] shadow-[0_1px_2px_rgba(24,36,30,0.04)] overflow-hidden';
     wrap.innerHTML = `
-      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div class="relative flex-1 max-w-xl">
-          <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#55655C] pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z"/></svg>
-          <input id="wb-search" type="search" autocomplete="off" placeholder="Search photos, folders, or categories…"
-            class="w-full pl-10 pr-10 py-2.5 rounded-full border border-[#DCE7E1] bg-white text-sm text-[#18241E] focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/40" />
-          <button id="wb-clear" type="button" aria-label="Clear search"
-            class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-[#55655C] hover:text-[#18241E] text-xl leading-none">×</button>
+      <div class="p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center gap-3">
+        <div class="relative flex-1">
+          <svg class="w-[18px] h-[18px] absolute left-4 top-1/2 -translate-y-1/2 text-[#7B8A82] pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z"/></svg>
+          <input id="wb-search" type="search" autocomplete="off" spellcheck="false" aria-label="Search photos"
+            placeholder="Search by photo, folder, or category"
+            class="w-full h-12 pl-12 pr-24 rounded-2xl bg-[#F5F8F6] border border-transparent text-[15px] text-[#18241E] placeholder:text-[#7B8A82] focus:outline-none focus:bg-white focus:border-[#2D6A4F] focus:ring-4 focus:ring-[#2D6A4F]/10 transition" />
+          <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+            <button id="wb-clear" type="button" aria-label="Clear search"
+              class="hidden w-6 h-6 rounded-full bg-[#DCE7E1] hover:bg-[#C9D9D0] text-[#18241E] text-sm leading-none items-center justify-center transition-colors">×</button>
+            <kbd id="wb-kbd" class="hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-md border border-[#DCE7E1] bg-white text-[11px] font-mono text-[#7B8A82]">/</kbd>
+          </div>
         </div>
-        <span id="wb-count" class="text-xs font-mono text-[#55655C]"></span>
+        <div id="wb-switch-slot" class="shrink-0 flex"></div>
       </div>
-      <nav id="wb-crumbs" class="hidden" aria-label="Breadcrumb"></nav>
-      <div id="wb-rows" class="space-y-2.5"></div>`;
+      <div id="wb-rows" class="px-3 sm:px-4 py-3.5 space-y-3.5 border-t border-[#E6EEE9] bg-[#FAFCFB]"></div>
+      <div class="px-4 py-3 border-t border-[#E6EEE9] flex flex-wrap items-center justify-between gap-x-4 gap-y-2 min-h-[3rem]">
+        <nav id="wb-crumbs" aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-[13px] font-display"></nav>
+        <div class="flex items-center gap-3">
+          <span id="wb-count" class="text-[13px] font-display font-semibold text-[#18241E] tabular-nums"></span>
+          <button id="wb-reset" type="button" class="hidden text-[13px] font-display font-semibold text-[#2D6A4F] hover:underline">Clear filters</button>
+        </div>
+      </div>`;
     anchor.parentNode.insertBefore(wrap, anchor);
+
+    // Move the existing Collections / Photos switch into the toolbar.
+    const sw = document.getElementById('work-mode-switcher');
+    const slot = document.getElementById('wb-switch-slot');
+    if (sw && slot) { sw.className = 'inline-flex p-1 rounded-full bg-[#F5F8F6] border border-[#DCE7E1]'; slot.appendChild(sw); }
 
     const grid = document.getElementById('gallery-masonry');
     if (grid && grid.parentNode && !document.getElementById('wb-more-wrap')) {
@@ -199,6 +222,15 @@
     });
     input.addEventListener('keydown', (e) => { if (e.key === 'Escape') clearSearch(); });
     document.getElementById('wb-clear').addEventListener('click', clearSearch);
+    document.getElementById('wb-reset').addEventListener('click', () => {
+      input.value = ''; S.q = ''; S.path = []; S.viewAll = false; S.shown = PAGE_SIZE; render();
+    });
+    document.addEventListener('keydown', (e) => {
+      const t = e.target;
+      const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+      const onWork = document.getElementById('page-work')?.classList.contains('active');
+      if (e.key === '/' && !typing && onWork && !e.metaKey && !e.ctrlKey) { e.preventDefault(); input.focus(); }
+    });
 
     wrap.addEventListener('click', onControlClick);
     const more = document.getElementById('wb-more-wrap');
@@ -232,11 +264,14 @@
   }
 
   /* ---- rendering ------------------------------------------------------- */
-  const CHIP_ON = 'font-bold bg-[#18241E] text-white shadow-xs';
-  const CHIP_OFF = 'font-medium bg-white text-[#55655C] hover:text-[#18241E] border border-[#DCE7E1]';
+  const CHIP_BASE = 'h-9 px-3.5 inline-flex items-center gap-2 rounded-full text-[13px] font-display font-semibold whitespace-nowrap transition-all shrink-0';
+  const CHIP_ON = 'bg-[#18241E] text-white shadow-sm';
+  const CHIP_OFF = 'bg-white border border-[#DCE7E1] text-[#3B4A42] hover:border-[#2D6A4F] hover:text-[#18241E]';
 
   function chip(attrs, label, count, active, dim) {
-    return `<button type="button" ${attrs} class="px-4 py-2 rounded-full text-xs sm:text-sm font-display transition-all ${active ? CHIP_ON : CHIP_OFF} ${dim && !active ? 'opacity-40' : ''}">${escH(label)} (${count})</button>`;
+    const badge = active ? 'bg-white/15 text-white/85' : 'bg-[#EBF2EE] text-[#55655C]';
+    return `<button type="button" ${attrs} ${active ? 'aria-pressed="true"' : ''} class="${CHIP_BASE} ${active ? CHIP_ON : CHIP_OFF} ${dim && !active ? 'opacity-40' : ''}">
+      <span>${escH(label)}</span><span class="px-1.5 min-w-[1.35rem] h-[1.15rem] inline-flex items-center justify-center rounded-full text-[11px] font-semibold tabular-nums ${badge}">${count}</span></button>`;
   }
 
   function renderRows(match) {
@@ -251,39 +286,45 @@
       const kids = kidsOf(node);
       if (!kids.length) continue;
 
-      const label = d === 0 ? 'Categories' : node.title;
+      const label = d === 0 ? 'Browse' : node.title;
       const allActive = d === 0 ? (S.path.length === 0 && S.viewAll) : S.path.length === d;
       const allAttr = d === 0 ? 'data-wb-all="1"' : `data-wb-go="${escH(pathAttr(node.path))}"`;
       const allLabel = d === 0 ? 'All Work' : `All ${node.title}`;
+      const nested = d > 0;
 
       html.push(`
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-[10px] uppercase tracking-[0.16em] font-bold text-[#2D6A4F] w-full sm:w-auto sm:min-w-[6.5rem]">${escH(label)}</span>
-          ${chip(allAttr, allLabel, count(node), allActive, false)}
-          ${kids.map((k) => {
-            const n = count(k);
-            return chip(`data-wb-go="${escH(pathAttr(k.path))}"`, k.title, n, S.path[d] === k.name, S.q && n === 0);
-          }).join('')}
+        <div class="${nested ? 'wb-row-in pl-3 ml-1 border-l-2 border-[#2D6A4F]/25' : ''} flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+          <span class="text-[11px] uppercase tracking-[0.16em] font-bold ${nested ? 'text-[#2D6A4F]' : 'text-[#7B8A82]'} sm:w-28 shrink-0 truncate">${escH(label)}</span>
+          <div class="wb-rail flex items-center gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap -mx-1 px-1 pb-0.5">
+            ${chip(allAttr, allLabel, count(node), allActive, false)}
+            ${kids.map((k) => {
+              const n = count(k);
+              return chip(`data-wb-go="${escH(pathAttr(k.path))}"`, k.title, n, S.path[d] === k.name, S.q && n === 0);
+            }).join('')}
+          </div>
         </div>`);
     }
     rowsEl.innerHTML = html.join('');
+    rowsEl.classList.toggle('hidden', !html.length);
   }
 
   function renderCrumbs() {
     const el = document.getElementById('wb-crumbs');
     if (!el) return;
-    if (!S.path.length) { el.className = 'hidden'; el.innerHTML = ''; return; }
-    el.className = 'flex flex-wrap items-center gap-1.5 text-xs font-display';
+    if (!S.path.length) {
+      el.innerHTML = `<span class="text-[#7B8A82]">${S.q ? 'Searching all work' : (S.viewAll ? 'Showing all work' : 'Pick a category to begin')}</span>`;
+      return;
+    }
     const parts = [`<button type="button" data-wb-all="1" class="text-[#2D6A4F] font-semibold hover:underline">All Work</button>`];
     S.path.forEach((seg, i) => {
       const node = getNode(S.path.slice(0, i + 1));
       const title = node ? node.title : prettyFolder(seg);
-      parts.push('<span class="text-[#55655C]">›</span>');
+      parts.push('<span class="text-[#B2C1B8]">/</span>');
       parts.push(i === S.path.length - 1
         ? `<span class="font-bold text-[#18241E]">${escH(title)}</span>`
         : `<button type="button" data-wb-go="${escH(pathAttr(S.path.slice(0, i + 1)))}" class="text-[#2D6A4F] font-semibold hover:underline">${escH(title)}</button>`);
     });
-    el.innerHTML = parts.join(' ');
+    el.innerHTML = parts.join('');
   }
 
   function renderOverviewCards() {
@@ -301,8 +342,8 @@
       return `
         <article data-wb-go="${escH(pathAttr(cat.path))}" role="button" tabindex="0"
           class="group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between">
-          <div class="relative h-52 w-full bg-[#F5F8F6] border-b border-[#DCE7E1] p-4 flex flex-col justify-between overflow-hidden">
-            ${cover ? `<img src="${escH(cover.src)}" data-orig-src="${escH(cover.src)}" alt="${escH(cat.title)}" loading="lazy" onerror="if(window.smartImgError)smartImgError(this)" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />` : ''}
+          <div class="relative h-52 w-full bg-[#EBF2EE] border-b border-[#DCE7E1] p-4 flex flex-col justify-between overflow-hidden">
+            ${cover ? `<img src="${escH(cover.thumb)}" data-orig-src="${escH(cover.src)}" alt="${escH(cat.title)}" loading="lazy" decoding="async" onload="this.classList.add('is-loaded')" onerror="(window.thumbError||window.smartImgError)(this)" class="fade-img absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />` : ''}
             <div class="relative z-10 flex items-center justify-between gap-2">
               <span class="px-3 py-1 rounded-full bg-white/95 text-[#18241E] border border-[#DCE7E1] text-[11px] font-semibold">${cat.all.length} ${cat.all.length === 1 ? 'Photo' : 'Photos'}</span>
               ${kids.length ? `<span class="px-2.5 py-1 rounded-full bg-[#18241E]/90 text-white text-[10px] font-bold tracking-wide">${kids.length} ${kids.length === 1 ? 'Subfolder' : 'Subfolders'}</span>` : ''}
@@ -339,10 +380,14 @@
       const badge = p.subcategoryLabel ? `${p.categoryLabel} • ${p.subcategoryLabel}` : p.categoryLabel;
       return `
       <figure class="masonry-item group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1]" onclick="openLightbox(${i})">
-        <img src="${escH(p.src)}" alt="${escH(p.title)}" data-orig-src="${escH(p.src)}" onerror="if(window.smartImgError)smartImgError(this)" loading="lazy" class="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
-        <figcaption class="p-4 bg-white">
+        <div class="relative bg-[#EBF2EE] overflow-hidden" ${p.ratio ? `style="aspect-ratio:${p.ratio}"` : 'style="min-height:14rem"'}>
+          <img src="${escH(p.thumb)}" alt="${escH(p.title)}" data-orig-src="${escH(p.src)}" decoding="async" loading="lazy"
+            onload="this.classList.add('is-loaded')" onerror="(window.thumbError||window.smartImgError)(this)"
+            class="fade-img ${p.ratio ? 'absolute inset-0 w-full h-full object-cover' : 'block w-full h-auto'} transition-transform duration-500 group-hover:scale-[1.03]" />
+        </div>
+        <figcaption class="px-4 py-3 bg-white">
           <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">${escH(badge)}</span>
-          <p class="font-display font-bold text-sm text-[#18241E] mt-0.5">${escH(p.title)}</p>
+          <p class="font-display font-bold text-sm text-[#18241E] mt-0.5 truncate">${escH(p.title)}</p>
         </figcaption>
       </figure>`;
     }).join('');
@@ -372,7 +417,9 @@
     const clearBtn = document.getElementById('wb-clear');
     const moreWrap = document.getElementById('wb-more-wrap');
 
-    if (clearBtn) clearBtn.classList.toggle('hidden', !S.q);
+    if (clearBtn) { clearBtn.classList.toggle('hidden', !S.q); clearBtn.classList.toggle('flex', !!S.q); }
+    const resetBtn = document.getElementById('wb-reset');
+    if (resetBtn) resetBtn.classList.toggle('hidden', !(S.q || S.path.length || S.viewAll));
 
     if (S.loading || !S.root) {
       if (titleEl) titleEl.textContent = 'Collections';
@@ -440,9 +487,9 @@
   async function load() {
     S.loading = true;
     render();
-    let paths = [];
-    try { paths = await fetchPaths(); } catch (e) { paths = []; }
-    S.root = buildTree(buildItems(paths));
+    let found = { paths: [], dims: {} };
+    try { found = await fetchPaths(); } catch (e) { /* keep empty */ }
+    S.root = buildTree(buildItems(found.paths, found.dims));
     S.loading = false;
 
     if (S.pending) {

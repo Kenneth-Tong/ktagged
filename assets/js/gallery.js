@@ -852,6 +852,38 @@ function getSubcategoriesForCollection(collectionId) {
   return [...seen].map(([id, label]) => ({ id, label }));
 }
 
+/* ---- Image loading helpers: thumbnails, fade-in, no flash of empty boxes ---- */
+// assets/img/x/y.jpg  ->  assets/thumbs/x/y.jpg.jpg  (made by the "Update image index" GitHub Action)
+function thumbSrc(src) {
+  if (!src || /^(https?:|data:|\/)/.test(src) || !/^assets\/img\//.test(src)) return src;
+  return src.replace(/^assets\/img\//, 'assets/thumbs/') + '.jpg';
+}
+
+// If a thumbnail doesn't exist (yet), quietly fall back to the original file.
+function thumbError(img) {
+  if (!img) return;
+  const orig = img.getAttribute('data-orig-src');
+  if (orig && img.getAttribute('src') !== orig && !img.dataset.thumbFailed) {
+    img.dataset.thumbFailed = '1';
+    img.src = orig;
+    return;
+  }
+  smartImgError(img);
+}
+
+function imgReveal(img) {
+  img.classList.add('is-loaded');
+  const slot = img.closest && img.closest('[data-hero-slot]');
+  if (slot) slot.classList.remove('skeleton');
+}
+
+// Safety net: never leave a photo invisible if a load event is missed.
+setTimeout(() => {
+  document.querySelectorAll('.fade-img:not(.is-loaded)').forEach((el) => {
+    if (el.complete) el.classList.add('is-loaded');
+  });
+}, 6000);
+
 function renderHeroSlots() {
   const featuredFolder = Array.isArray(STUDIO_STATE.featuredFolderPhotos) ? STUDIO_STATE.featuredFolderPhotos : [];
   const photos = getPhotos();
@@ -873,25 +905,25 @@ function renderHeroSlots() {
     null;
 
   const applySlot = (el, photo) => {
-    const existingImg = el.querySelector('img.hero-dynamic-img');
-    if (existingImg) existingImg.remove();
-    const captionTitle = el.querySelector('.hero-caption-title');
-    const captionTag = el.querySelector('.hero-caption-tag');
+    if (!photo || !photo.src) return; // keep the clean skeleton until a photo exists
+    const existing = el.querySelector('img.hero-dynamic-img');
+    // Already showing this photo? Leave it alone so re-renders never cause a flash.
+    if (existing && existing.getAttribute('data-orig-src') === photo.src) return;
+    if (existing) existing.remove();
 
-    if (photo && photo.src) {
-      const img = document.createElement('img');
-      img.src = photo.src;
-      img.alt = photo.title || 'Featured Frame';
-      img.className = 'hero-dynamic-img absolute inset-0 w-full h-full object-cover z-0';
-      img.setAttribute('data-orig-src', photo.src);
-      img.onerror = function() { smartImgError(this); };
-      el.insertBefore(img, el.firstChild);
-      if (captionTag) captionTag.textContent = photo.fromFeaturedFolder ? 'Featured' : getCollectionLabel(photo.category);
-      if (captionTitle) captionTitle.textContent = photo.title || 'K.Tagged Studio';
-    } else {
-      if (captionTag) captionTag.textContent = 'K.Tagged';
-      if (captionTitle) captionTitle.textContent = 'Selected Studio Frame';
-    }
+    const img = document.createElement('img');
+    img.alt = '';
+    img.decoding = 'async';
+    img.loading = 'eager';
+    img.draggable = false;
+    img.setAttribute('fetchpriority', 'high');
+    img.className = 'hero-dynamic-img fade-img absolute inset-0 w-full h-full object-cover z-0';
+    img.setAttribute('data-orig-src', photo.src);
+    img.onload = () => imgReveal(img);
+    img.onerror = () => thumbError(img);
+    img.src = thumbSrc(photo.src);
+    el.insertBefore(img, el.firstChild);
+    if (img.complete && img.naturalWidth) imgReveal(img);
   };
 
   applySlot(slot1El, chosen1);
@@ -1313,25 +1345,11 @@ function renderRibbon() {
   const track = document.getElementById('horizontal-scroll-track');
   if (!track) return;
   const photos = getScrollerSourcePhotos();
+  const CARD = 'ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[308px] rounded-3xl overflow-hidden bg-[#EBF2EE]';
 
+  // Nothing yet: plain quiet placeholders (no labels), replaced as soon as photos are found.
   if (!photos.length) {
-    const slots = RIBBON_FRAME_LABELS.map((label, idx) => {
-      const n = idx + 1;
-      const numStr = n < 10 ? `0${n}` : `${n}`;
-      return `
-        <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[308px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1">
-          <div class="h-64 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col items-center justify-center p-4 text-center">
-            <span class="px-2.5 py-0.5 rounded-full bg-white text-[#18241E] text-[10px] font-mono font-bold border border-[#DCE7E1]">Frame ${numStr}</span>
-            <span class="text-[11px] text-[#55655C] mt-2">${esc(label)}</span>
-          </div>
-          <div class="px-3.5 py-1.5 h-[52px] bg-white flex items-center">
-            <p class="font-display font-bold text-xs text-[#18241E] truncate leading-tight">${esc(label)}</p>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    track.innerHTML = `${slots}${slots}`;
+    track.innerHTML = Array.from({ length: 6 }, () => `<div class="${CARD}" aria-hidden="true"></div>`).join('');
     return;
   }
 
@@ -1339,27 +1357,21 @@ function renderRibbon() {
   const nonFeatured = photos.filter((p) => p.featured === false);
   const orderedPhotos = [...featuredPhotos, ...nonFeatured];
 
-  const minCardsPerHalf = 6;
-  const repeatsPerHalf = Math.max(1, Math.ceil(minCardsPerHalf / Math.max(1, orderedPhotos.length)));
-  const halfCyclePhotos = [];
-  for (let r = 0; r < repeatsPerHalf; r++) {
-    for (let i = 0; i < orderedPhotos.length; i++) {
-      halfCyclePhotos.push(orderedPhotos[i]);
-    }
+  // Make sure one pass is at least 6 cards wide. The scroll engine adds the loop copies itself.
+  const repeats = Math.max(1, Math.ceil(6 / Math.max(1, orderedPhotos.length)));
+  const cards = [];
+  for (let r = 0; r < repeats; r++) {
+    orderedPhotos.forEach((p) => {
+      cards.push(`
+      <div class="${CARD} cursor-pointer" onclick="openLightboxById('${esc(p.id)}')">
+        <img src="${esc(thumbSrc(p.src))}" alt="${esc(p.title)}" data-orig-src="${esc(p.src)}" decoding="async" draggable="false"
+          onload="this.classList.add('is-loaded')" onerror="thumbError(this)"
+          class="fade-img block w-full h-full object-cover select-none" />
+      </div>`);
+    });
   }
 
-  const singleCycleHtml = halfCyclePhotos.map((p) => {
-    return `
-      <div class="ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[308px] rounded-3xl overflow-hidden border border-[#DCE7E1] bg-white cursor-pointer flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1" onclick="openLightboxById('${esc(p.id)}')">
-        <img src="${esc(p.src)}" alt="${esc(p.title)}" loading="lazy" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" class="w-full h-64 shrink-0 object-cover border-b border-[#DCE7E1]" />
-        <div class="px-3.5 py-1.5 h-[52px] bg-white flex items-center">
-          <p class="font-display font-bold text-xs text-[#18241E] truncate leading-tight">${esc(p.title)}</p>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  track.innerHTML = `${singleCycleHtml}${singleCycleHtml}`;
+  track.innerHTML = cards.join('');
 }
 
 function renderAllDynamicViews() {

@@ -47,10 +47,7 @@
       track = getTrack();
       if (!track) return;
 
-      // Remove old clones so we always measure the real photos only.
-      track.querySelectorAll('[data-loop-clone]').forEach((n) => n.remove());
-
-      const items = Array.from(track.children);
+      const items = Array.from(track.children).filter((n) => !n.hasAttribute('data-loop-clone'));
       if (!items.length) { loopWidth = 0; return; }
 
       // Flex items love to shrink to fit the container, which collapses the
@@ -62,8 +59,17 @@
       const last = items[items.length - 1];
       const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
       const setWidth = last.offsetLeft + last.offsetWidth - first.offsetLeft + gap;
-
       if (setWidth < 50) { loopWidth = 0; return; } // hidden page / not laid out yet
+
+      // Nothing changed since the last build? Keep the existing clones.
+      // (Rebuilding re-creates every image node, which is what causes stutter.)
+      const sig = `${items.length}|${Math.round(setWidth)}|${window.innerWidth}`;
+      if (track.dataset.loopSig === sig && track.querySelector('[data-loop-clone]')) {
+        loopWidth = setWidth;
+        return;
+      }
+
+      track.querySelectorAll('[data-loop-clone]').forEach((n) => n.remove());
       loopWidth = setWidth;
 
       // Enough copies that the right edge is never visible, even when wrapped.
@@ -77,6 +83,7 @@
         });
       }
 
+      track.dataset.loopSig = sig;
       track.dataset.loopReady = 'true';
       if (mutationObserver) mutationObserver.takeRecords(); // ignore our own edits
     }
@@ -99,8 +106,7 @@
       const t = getTrack();
       if (!t) return false;
       mutationObserver.observe(t, { childList: true });
-      // Image sizes change widths once loaded; "load" doesn't bubble, so capture.
-      t.addEventListener('load', queueRebuild, true);
+      t.style.willChange = 'transform';
       queueRebuild();
       return true;
     }
