@@ -50,6 +50,9 @@
   }
 
   async function fetchPaths() {
+    let dims = {};
+    let indexFiles = [];
+
     for (const url of INDEX_URLS) {
       try {
         const r = await fetch(url, { cache: 'no-cache' });
@@ -57,24 +60,30 @@
           const d = await r.json();
           const f = Array.isArray(d) ? d : d && d.files;
           if (Array.isArray(f) && f.length) {
-            const dims = (d && d.dims) || {};
+            dims = (d && d.dims) || {};
             window.THUMB_SET = new Set(Object.keys(dims));
-            return { paths: f, dims };
+            indexFiles = f;
+            break;
           }
         }
       } catch (e) {}
     }
 
+    // Prefer live GitHub repo tree first so newly added subfolders (like events/sports) show up immediately
     if (typeof fetchGitHubImgTree === 'function') {
       try {
         const t = await fetchGitHubImgTree();
-        if (Array.isArray(t)) {
+        if (Array.isArray(t) && t.length) {
           return {
             paths: t.filter((n) => n && n.type === 'blob').map((n) => n.path),
-            dims: {}
+            dims
           };
         }
       } catch (e) {}
+    }
+
+    if (indexFiles.length) {
+      return { paths: indexFiles, dims };
     }
 
     const out = [];
@@ -171,7 +180,21 @@
     return t.length ? (it) => t.every((w) => it.hay.includes(w)) : () => true;
   }
 
+  function stripWorkHeaderButtons() {
+    const workSection = document.getElementById('page-work');
+    if (!workSection) return;
+    workSection.querySelectorAll('button, div').forEach((el) => {
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (el.tagName === 'BUTTON' && /^Book Similar Shoot$/i.test(txt)) {
+        el.remove();
+      } else if (el.tagName === 'DIV' && /^STRUCTURE\s+Folder & Subfolder Sync$/i.test(txt)) {
+        el.remove();
+      }
+    });
+  }
+
   function ensureControls() {
+    stripWorkHeaderButtons();
     if (document.getElementById('wb-controls')) return true;
     const anchor = document.getElementById('subcollection-tabs') || document.getElementById('album-tabs');
     if (!anchor || !anchor.parentNode) return false;

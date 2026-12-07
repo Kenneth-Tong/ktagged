@@ -1,7 +1,7 @@
 const STORAGE_KEYS = {
-  collections: 'ktagged_dynamic_collections_v4',
-  photos: 'ktagged_dynamic_photos_v4',
-  hero: 'ktagged_dynamic_hero_v4'
+  collections: 'ktagged_dynamic_collections_v5',
+  photos: 'ktagged_dynamic_photos_v5',
+  hero: 'ktagged_dynamic_hero_v5'
 };
 
 const STUDIO_STATE = {
@@ -43,15 +43,22 @@ const RIBBON_FRAME_LABELS = [
 function getImgFallbackCandidates(src) {
   if (!src || src.startsWith('data:') || src.startsWith('http')) return [];
   const clean = src.replace(/^\/+/, '');
+  let decodedClean = clean;
+  try { decodedClean = decodeURIComponent(clean); } catch (e) {}
   const basePath = (window.location.pathname || '/').replace(/[^/]*$/, '');
   const candidates = [];
 
-  if (!src.startsWith('/')) {
-    candidates.push('/' + clean);
-  }
-  if (basePath && basePath !== '/') {
-    candidates.push((basePath + clean).replace(/\/+/g, '/'));
-  }
+  const pushVariant = (v) => {
+    if (!v) return;
+    candidates.push(v);
+    if (!v.startsWith('/')) candidates.push('/' + v);
+    if (basePath && basePath !== '/') {
+      candidates.push((basePath + v).replace(/\/+/g, '/'));
+    }
+  };
+
+  pushVariant(clean);
+  if (decodedClean !== clean) pushVariant(decodedClean);
 
   const altRoots = [];
   if (clean.startsWith('assets/img/')) {
@@ -59,19 +66,28 @@ function getImgFallbackCandidates(src) {
   } else if (clean.startsWith('img/')) {
     altRoots.push(clean.replace(/^img\//, 'assets/img/'));
   }
-  altRoots.forEach((r) => {
-    candidates.push(r);
-    if (!r.startsWith('/')) candidates.push('/' + r);
-  });
+  altRoots.forEach((r) => pushVariant(r));
 
   [clean, ...altRoots].forEach((variant) => {
     if (/\.jpeg$/i.test(variant)) {
-      candidates.push(variant.replace(/\.jpeg$/i, '.jpg'));
-      candidates.push(variant.replace(/\.jpeg$/i, '.JPG'));
+      pushVariant(variant.replace(/\.jpeg$/i, '.jpg'));
+      pushVariant(variant.replace(/\.jpeg$/i, '.JPG'));
+      pushVariant(variant.replace(/\.jpeg$/i, '.JPEG'));
     } else if (/\.jpg$/i.test(variant)) {
-      candidates.push(variant.replace(/\.jpg$/i, '.jpeg'));
+      pushVariant(variant.replace(/\.jpg$/i, '.jpeg'));
+      pushVariant(variant.replace(/\.jpg$/i, '.JPG'));
     }
   });
+
+  // Also try GitHub raw URL fallback if hosted on GitHub Pages and local path is still propagating
+  const gh = detectGitHubRepoInfo();
+  if (gh && gh.repo && gh.branch) {
+    const repoPath = decodedClean.startsWith('assets/') ? decodedClean : `assets/${decodedClean}`;
+    candidates.push(`https://raw.githubusercontent.com/${gh.repo}/${encodeURIComponent(gh.branch)}/${encodeURI(repoPath)}`);
+    if (decodedClean !== repoPath) {
+      candidates.push(`https://raw.githubusercontent.com/${gh.repo}/${encodeURIComponent(gh.branch)}/${encodeURI(decodedClean)}`);
+    }
+  }
 
   return [...new Set(candidates)].filter((c) => c !== src);
 }
@@ -142,7 +158,8 @@ function buildAssetSrc(folderPath, fileName) {
   if (cleanFile.startsWith('http') || cleanFile.startsWith('/') || cleanFile.startsWith('assets/') || cleanFile.startsWith('img/')) {
     return cleanFile;
   }
-  return `${cleanFolder}/${encodeURI(cleanFile)}`;
+  const encodedParts = cleanFile.split('/').map((part) => encodeURIComponent(part)).join('/');
+  return `${cleanFolder}/${encodedParts}`;
 }
 
 function detectGitHubRepoInfo() {
@@ -165,6 +182,37 @@ let _cachedGitHubTree = null;
 let _treePromise = null;
 
 async function _loadImageTree() {
+  // 1. Prefer live GitHub Git Tree API so swapped/moved files appear immediately without waiting for img-index.json
+  const gh = detectGitHubRepoInfo();
+  if (gh && gh.repo) {
+    for (const br of [gh.branch, 'main', 'master']) {
+      if (!br) continue;
+      try {
+        const treeUrl = `https://api.github.com/repos/${gh.repo}/git/trees/${encodeURIComponent(br)}?recursive=1`;
+        const res = await fetch(treeUrl, {
+          headers: { Accept: 'application/vnd.github+json' },
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.tree)) {
+            _cachedGitHubTree = data.tree;
+            // Also load dims for thumbnails if available, without overriding the live tree
+            try {
+              const idxRes = await fetch('assets/img-index.json', { cache: 'no-cache' });
+              if (idxRes.ok) {
+                const idxData = await idxRes.json();
+                if (idxData && idxData.dims) window.THUMB_SET = new Set(Object.keys(idxData.dims));
+              }
+            } catch (e) {}
+            return _cachedGitHubTree;
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  // 2. Fallback to img-index.json
   for (const indexUrl of ['assets/img-index.json', 'img-index.json']) {
     try {
       const res = await fetch(indexUrl, { cache: 'no-cache' });
@@ -179,25 +227,6 @@ async function _loadImageTree() {
     } catch (e) {}
   }
 
-  const gh = detectGitHubRepoInfo();
-  if (!gh || !gh.repo) return null;
-  for (const br of [gh.branch, 'main', 'master']) {
-    if (!br) continue;
-    try {
-      const treeUrl = `https://api.github.com/repos/${gh.repo}/git/trees/${encodeURIComponent(br)}?recursive=1`;
-      const res = await fetch(treeUrl, {
-        headers: { Accept: 'application/vnd.github+json' },
-        cache: 'no-store'
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && Array.isArray(data.tree)) {
-          _cachedGitHubTree = data.tree;
-          return _cachedGitHubTree;
-        }
-      }
-    } catch (e) {}
-  }
   return null;
 }
 
@@ -241,7 +270,9 @@ async function listDirectoryEntries(dirUrl) {
         }
       }
     });
-    return { dirs, files, source: 'github-tree' };
+    if (dirs.length || files.length) {
+      return { dirs, files, source: 'github-tree' };
+    }
   }
 
   const gh = detectGitHubRepoInfo();
@@ -549,9 +580,9 @@ async function discoverScrollerFolderPhotos() {
     });
   };
 
-  manifestFiles.forEach((f, i) => addFile(f, i));
   const listing = await listDirectoryEntries(folder);
 
+  // When live folders (1, 2, 3, 4...) exist, use live folder order first so swapping files between 3 and 4 immediately updates order
   if (listing.dirs && listing.dirs.length) {
     const sortedDirs = [...listing.dirs].sort((a, b) => {
       const na = extractNumericOrderKey(a);
@@ -578,6 +609,10 @@ async function discoverScrollerFolderPhotos() {
   sortedRootFiles.forEach((f, rIdx) => {
     addFile(f, 1000000 + rIdx);
   });
+
+  if (!discovered.length) {
+    manifestFiles.forEach((f, i) => addFile(f, i));
+  }
 
   discovered.sort((a, b) => (a._sortRank ?? a.order) - (b._sortRank ?? b.order));
   discovered.forEach((item, idx) => {
