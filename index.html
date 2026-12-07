@@ -1,100 +1,215 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>K.TAGGED PHOTOGRAPHY STUDIO</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            sage: {
-              DEFAULT: '#F5F8F6',
-              tint: '#EBF2EE',
-              border: '#DCE7E1',
-              card: '#FFFFFF'
-            },
-            forest: {
-              DEFAULT: '#18241E',
-              accent: '#2D6A4F',
-              hover: '#21523C',
-              muted: '#55655C'
-            },
-            gold: '#D9A75A'
-          }
-        }
-      }
-    };
-  </script>
-  <link rel="stylesheet" href="assets/css/studio.css" />
-</head>
-<body class="bg-white text-forest antialiased selection:bg-forest-accent selection:text-white">
-  <div id="scroll-progress-bar" class="fixed top-0 left-0 h-[3px] bg-forest-accent z-50 transition-all duration-75" style="width: 0%"></div>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 pb-14">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          <!-- LEFT COLUMN: How Booking Works + Condensed Pricing -->
+          <div class="lg:col-span-5 space-y-5">
+            <div class="p-5 sm:p-6 rounded-3xl bg-sage border border-sage-border space-y-3.5">
+              <h2 class="font-display font-extrabold text-lg text-forest">How Booking Works</h2>
+              <div class="space-y-2.5 text-xs">
+                <div class="flex items-start gap-3">
+                  <span class="w-6 h-6 shrink-0 rounded-full bg-forest text-white font-mono text-[11px] font-bold flex items-center justify-center">1</span>
+                  <div>
+                    <p class="font-display font-bold text-forest">Submit Session Details</p>
+                    <p class="text-forest-muted">Pick your session, date, and spot.</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3">
+                  <span class="w-6 h-6 shrink-0 rounded-full bg-forest text-white font-mono text-[11px] font-bold flex items-center justify-center">2</span>
+                  <div>
+                    <p class="font-display font-bold text-forest">Shot-List &amp; Lighting Plan</p>
+                    <p class="text-forest-muted">Confirm route, outfits, and call time.</p>
+                  </div>
+                </div>
+                <div class="flex items-start gap-3">
+                  <span class="w-6 h-6 shrink-0 rounded-full bg-forest-accent text-white font-mono text-[11px] font-bold flex items-center justify-center">3</span>
+                  <div>
+                    <p class="font-display font-bold text-forest">Gallery Delivery</p>
+                    <p class="text-forest-muted">High-res edits in an online album.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-  <!-- 1. HEADER -->
-  <header id="main-header" class="sticky top-0 z-40 bg-sage/95 backdrop-blur-md border-b border-sage-border transition-all duration-300">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 sm:h-20">
-        <button onclick="switchPage('home')" class="flex items-center gap-2.5 text-left group focus:outline-none">
-          <span class="w-2.5 h-2.5 rounded-full bg-forest-accent shrink-0"></span>
-          <span class="font-display font-extrabold text-sm sm:text-base tracking-[0.16em] text-forest leading-none uppercase">
-            K.TAGGED
-          </span>
-        </button>
+            <div id="session-pricing-box" class="p-5 sm:p-6 rounded-3xl bg-white border border-sage-border shadow-xs space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-widest text-forest-accent">Rates &amp; Duration</span>
+                  <h2 class="font-display font-extrabold text-lg text-forest leading-tight">Pricing &amp; Time Per Session</h2>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-sage-tint border border-sage-border text-[10px] font-bold text-forest-accent shrink-0">
+                  $10 Student Off
+                </span>
+              </div>
 
-        <nav class="hidden md:flex items-center space-x-2" aria-label="Primary Navigation">
-          <button onclick="switchPage('home')" data-nav="home" class="nav-tab relative px-5 py-2.5 text-sm font-semibold text-forest transition-colors rounded-full hover:bg-sage-tint">
-            Home
-            <span class="nav-indicator absolute bottom-0.5 left-5 right-5 h-[2px] bg-forest-accent rounded-full transition-all duration-300"></span>
-          </button>
-          <button onclick="switchPage('work')" data-nav="work" class="nav-tab relative px-5 py-2.5 text-sm font-medium text-forest-muted hover:text-forest transition-colors rounded-full hover:bg-sage-tint">
-            Selected Work
-            <span class="nav-indicator absolute bottom-0.5 left-5 right-5 h-[2px] bg-transparent rounded-full transition-all duration-300"></span>
-          </button>
-          <button onclick="switchPage('booking')" data-nav="booking" class="nav-tab relative px-5 py-2.5 text-sm font-medium text-forest-muted hover:text-forest transition-colors rounded-full hover:bg-sage-tint">
-            Booking
-            <span class="nav-indicator absolute bottom-0.5 left-5 right-5 h-[2px] bg-transparent rounded-full transition-all duration-300"></span>
-          </button>
-        </nav>
+              <div class="divide-y divide-sage-border rounded-2xl bg-sage border border-sage-border px-3.5 text-xs">
+                <div class="py-2 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="font-display font-bold text-forest truncate">Headshots <span class="font-normal text-forest-muted">• 30m</span></p>
+                    <p class="text-[11px] text-forest-muted truncate">2 edits incl. • +$5/extra photo</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="font-display font-extrabold text-forest">$30</span>
+                    <span class="block text-[10px] font-semibold text-forest-accent">$20 student</span>
+                  </div>
+                </div>
 
-        <div class="flex items-center gap-2.5 sm:gap-3">
-          <button onclick="switchPage('booking')" class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-forest hover:bg-forest-accent text-white text-xs sm:text-sm font-semibold shadow-xs transition-all duration-300 hover:-translate-y-0.5">
-            Inquire Now
-          </button>
+                <div class="py-2 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="font-display font-bold text-forest truncate">Portraits <span class="font-normal text-forest-muted">• 30m</span></p>
+                    <p class="text-[11px] text-forest-muted truncate">4 edits incl. • +$5/extra photo</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="font-display font-extrabold text-forest">$40</span>
+                    <span class="block text-[10px] font-semibold text-forest-accent">$30 student</span>
+                  </div>
+                </div>
 
-          <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="md:hidden p-2.5 rounded-full text-forest hover:bg-sage-tint focus:outline-none" aria-label="Toggle Menu">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M4 12h16M4 17h16"></path>
-            </svg>
-          </button>
+                <div class="py-2 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="font-display font-bold text-forest truncate">Group Photos <span class="font-normal text-forest-muted">• 1h (max 5)</span></p>
+                    <p class="text-[11px] text-forest-muted truncate">10 edits • +$15/photo • +$10/person</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="font-display font-extrabold text-forest">$75</span>
+                    <span class="block text-[10px] font-semibold text-forest-accent">$65 student</span>
+                  </div>
+                </div>
+
+                <div class="py-2 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="font-display font-bold text-forest truncate">Events <span class="font-normal text-forest-muted">• Per hr</span></p>
+                    <p class="text-[11px] text-forest-muted truncate">30+ edited photos per hour</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="font-display font-extrabold text-forest">$100/hr</span>
+                    <span class="block text-[10px] font-semibold text-forest-accent">$90/hr student</span>
+                  </div>
+                </div>
+
+                <div class="py-2 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="font-display font-bold text-forest truncate">Graduation <span class="font-normal text-forest-muted">• 1h</span></p>
+                    <p class="text-[11px] text-forest-muted truncate">20 edits incl. • +$10/extra photo</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="font-display font-extrabold text-forest">$125</span>
+                    <span class="block text-[10px] font-semibold text-forest-accent">$115 student</span>
+                  </div>
+                </div>
+              </div>
+
+              <p class="text-[11px] text-forest-muted px-1">
+                <strong class="text-forest">$10 Student Discount:</strong> Valid with student ID or <span class="font-mono">.edu</span> email.
+              </p>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: Inquiry Form + Detached Common Questions -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="p-5 sm:p-7 rounded-3xl bg-white border border-sage-border shadow-xs">
+              <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label for="book-name" class="block text-[11px] font-semibold uppercase tracking-wider text-forest mb-1">Full Name *</label>
+                    <input type="text" id="book-name" required placeholder="Alex Rivera"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-sage-border bg-sage text-xs sm:text-sm text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent" />
+                  </div>
+                  <div>
+                    <label for="book-email" class="block text-[11px] font-semibold uppercase tracking-wider text-forest mb-1">Email Address *</label>
+                    <input type="email" id="book-email" required placeholder="alex@upenn.edu"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-sage-border bg-sage text-xs sm:text-sm text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label for="book-contact" class="block text-[11px] font-semibold uppercase tracking-wider text-forest mb-1">Phone or Instagram</label>
+                    <input type="text" id="book-contact" placeholder="(215) 555-0194 or @handle"
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-sage-border bg-sage text-xs sm:text-sm text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent" />
+                  </div>
+                  <div>
+                    <label for="book-type" class="block text-[11px] font-semibold uppercase tracking-wider text-forest mb-1">Session Category *</label>
+                    <select id="book-type" required class="studio-select text-xs sm:text-sm">
+                      <option value="Headshots ($30 / 30m)">Headshots ($30 • 30m)</option>
+                      <option value="Portraits ($40 / 30m)">Portraits ($40 • 30m)</option>
+                      <option value="Group Photos ($75 / 1h)">Group Photos ($75 • 1h, max 5)</option>
+                      <option value="Events ($100 / hr)">Events ($100 / hr)</option>
+                      <option value="Graduation ($125 / 1h)">Graduation ($125 • 1h)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label for="book-date" class="block text-[11px] font-semibold uppercase tracking-wider text-forest mb-1">Preferred Date *</label>
+                    <input type="date" id="book-date" required
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-sage-border bg-sage text-xs sm:text-sm text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent" />
+                  </div>
+                  <div>
+                    <label for="book-location" class="block text-[11px] font-semibold uppercase tracking-wider text-forest mb-1">Preferred Location</label>
+                    <select id="book-location" class="studio-select text-xs sm:text-sm">
+                      <option value="UPenn / Locust Walk & College Hall">UPenn / Locust Walk &amp; College Hall</option>
+                      <option value="Drexel University Campus">Drexel University Campus</option>
+                      <option value="Rittenhouse Square & Center City">Rittenhouse Square &amp; Center City</option>
+                      <option value="Philadelphia Museum of Art">Philadelphia Museum of Art</option>
+                      <option value="Custom Event / Studio Venue">Custom Event / Studio Venue</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="book-notes" class="block text-[11px] font-semibold uppercase tracking-wider text-forest mb-1">Vision, Group Size &amp; Notes</label>
+                  <textarea id="book-notes" rows="2" placeholder="Outfits, group size, extra photos, student discount ($10 off), or shot ideas..."
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-sage-border bg-sage text-xs sm:text-sm text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-full bg-forest hover:bg-forest-accent text-white font-display font-bold text-xs sm:text-sm shadow-xs transition-colors">
+                  Submit Session Inquiry
+                </button>
+              </form>
+
+              <div id="booking-confirmation" class="hidden space-y-4">
+                <div class="p-4 rounded-2xl bg-sage-tint border border-sage-border">
+                  <span class="text-[10px] font-bold uppercase tracking-widest text-forest-accent">Inquiry Sent</span>
+                  <h3 class="font-display font-extrabold text-xl text-forest mt-0.5">Reference ID: <span id="receipt-id" class="font-mono text-forest-accent"></span></h3>
+                  <p id="receipt-backend-status" class="text-xs text-forest-muted mt-1">Delivered to <span class="font-mono font-semibold text-forest">ktong2233@gmail.com</span>.</p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-sage border border-sage-border space-y-1.5 text-xs">
+                  <p><strong class="text-forest">Client:</strong> <span id="receipt-name" class="text-forest-muted"></span></p>
+                  <p><strong class="text-forest">Contact:</strong> <span id="receipt-contact" class="text-forest-muted"></span></p>
+                  <p><strong class="text-forest">Session:</strong> <span id="receipt-type" class="text-forest-muted"></span></p>
+                  <p><strong class="text-forest">Date:</strong> <span id="receipt-date" class="text-forest-muted"></span></p>
+                  <p><strong class="text-forest">Location:</strong> <span id="receipt-location" class="text-forest-muted"></span></p>
+                </div>
+
+                <button type="button" onclick="resetBookingForm()" class="px-5 py-2.5 rounded-full bg-forest text-white font-display font-bold text-xs">
+                  Submit Another Inquiry
+                </button>
+              </div>
+            </div>
+
+            <!-- Detached Common Questions Card -->
+            <div id="common-questions-box" class="p-5 sm:p-6 rounded-3xl bg-white border border-sage-border shadow-xs space-y-2.5">
+              <h3 class="font-display font-extrabold text-base text-forest">Common Questions</h3>
+              <div class="border-b border-sage-border pb-2.5">
+                <button type="button" onclick="toggleFaq(1)" class="w-full flex items-center justify-between text-left font-display font-bold text-xs sm:text-sm text-forest py-0.5">
+                  <span>What if it rains on our shoot date?</span>
+                  <span id="faq-icon-1" class="text-forest-accent font-bold text-base">+</span>
+                </button>
+                <p id="faq-body-1" class="hidden text-xs text-forest-muted mt-1.5 leading-relaxed">
+                  Weather reschedules are free—we check forecasts 24 hours ahead and move to a backup date or indoor spot.
+                </p>
+              </div>
+              <div>
+                <button type="button" onclick="toggleFaq(2)" class="w-full flex items-center justify-between text-left font-display font-bold text-xs sm:text-sm text-forest py-0.5">
+                  <span>Can we split a graduation session with friends?</span>
+                  <span id="faq-icon-2" class="text-forest-accent font-bold text-base">+</span>
+                </button>
+                <p id="faq-body-2" class="hidden text-xs text-forest-muted mt-1.5 leading-relaxed">
+                  Yes—graduation sessions cover individual cap-and-gown portraits plus group shots across campus.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-
-    <div id="mobile-menu" class="hidden md:hidden bg-sage border-t border-sage-border px-4 pt-2 pb-5 space-y-1.5 shadow-xl">
-      <button onclick="switchPage('home'); toggleMobileMenu()" data-mobile-nav="home" class="mobile-nav-tab w-full text-left px-4 py-3 rounded-2xl text-sm font-semibold bg-sage-tint text-forest flex items-center justify-between">
-        <span>Home</span>
-        <span class="w-2 h-2 rounded-full bg-forest-accent"></span>
-      </button>
-      <button onclick="switchPage('work'); toggleMobileMenu()" data-mobile-nav="work" class="mobile-nav-tab w-full text-left px-4 py-3 rounded-2xl text-sm font-medium text-forest-muted hover:bg-sage-tint flex items-center justify-between">
-        <span>Selected Work</span>
-      </button>
-      <button onclick="switchPage('booking'); toggleMobileMenu()" data-mobile-nav="booking" class="mobile-nav-tab w-full text-left px-4 py-3 rounded-2xl text-sm font-medium text-forest-muted hover:bg-sage-tint flex items-center justify-between">
-        <span>Booking &amp; Inquiries</span>
-      </button>
-    </div>
-  </header>
-
-  <main>
-    <!-- HOME -->
-    <section id="page-home" class="page-section active">
-      <div class="bg-sage border-b border-sage-border">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 sm:pb-20">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <div class="lg:col-span-6 space-y-6 reveal-up">
-              <div class="inline-flex
