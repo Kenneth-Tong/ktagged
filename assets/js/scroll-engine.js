@@ -1,10 +1,8 @@
 function startContinuousScrollEngine() {
   const getTrack = () => document.getElementById('horizontal-scroll-track');
 
-  function ensureLoopAndCompactBar(track) {
+  function compactRibbonCards(track) {
     if (!track) return;
-
-    // Make bottom caption bar on ribbon cards more compact so more of each image shows
     track.querySelectorAll('.ribbon-frame').forEach((card) => {
       const children = Array.from(card.children);
       if (children.length >= 2) {
@@ -15,14 +13,18 @@ function startContinuousScrollEngine() {
           imgEl.style.flex = '1 1 auto';
         }
         if (barEl && barEl.tagName === 'DIV') {
-          barEl.style.height = '64px';
-          barEl.style.minHeight = '64px';
+          barEl.style.height = '60px';
+          barEl.style.minHeight = '60px';
           barEl.style.padding = '10px 14px';
         }
-        card.style.height = '320px';
+        card.style.height = '316px';
       }
     });
+  }
 
+  function ensureLoop(track) {
+    if (!track) return;
+    compactRibbonCards(track);
     if (track.dataset.loopReady !== 'true' && track.children.length > 0) {
       track.innerHTML += track.innerHTML;
       track.dataset.loopReady = 'true';
@@ -32,7 +34,7 @@ function startContinuousScrollEngine() {
   let currentX = 0;
   let targetX = 0;
   let lastScrollY = window.scrollY;
-  let scrollMomentum = 0;
+  let scrollDeltaBoost = 0;
   let ticking = false;
   let rafId = null;
 
@@ -72,9 +74,9 @@ function startContinuousScrollEngine() {
     const deltaY = nowScrollY - lastScrollY;
     lastScrollY = nowScrollY;
 
-    // Move horizontally directly with vertical scroll delta (up or down)
-    targetX -= deltaY * 1.45;
-    scrollMomentum -= deltaY * 0.25;
+    // Move #horizontal-scroll-track directly with vertical scroll delta
+    targetX -= deltaY * 1.35;
+    scrollDeltaBoost -= deltaY * 0.2;
 
     if (!ticking) {
       window.requestAnimationFrame(updateChromeAndParallax);
@@ -85,12 +87,12 @@ function startContinuousScrollEngine() {
   function stepAnimation() {
     const track = getTrack();
     if (track) {
-      ensureLoopAndCompactBar(track);
+      ensureLoop(track);
       const halfWidth = track.scrollWidth / 2;
 
-      if (Math.abs(scrollMomentum) > 0.02) {
-        targetX += scrollMomentum * 0.18;
-        scrollMomentum *= 0.88;
+      if (Math.abs(scrollDeltaBoost) > 0.02) {
+        targetX += scrollDeltaBoost * 0.16;
+        scrollDeltaBoost *= 0.86;
       }
 
       if (halfWidth > 0) {
