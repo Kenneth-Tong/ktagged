@@ -1,6 +1,9 @@
 async function initApp() {
   try {
-    ['ktagged_dynamic_collections_v1', 'ktagged_dynamic_photos_v1', 'ktagged_dynamic_hero_v1'].forEach((k) => {
+    // Folders are the source of truth: drop old cached collections/photos so deleted
+    // or renamed folders never linger. (Hero picks are kept.)
+    ['ktagged_dynamic_collections_v1', 'ktagged_dynamic_photos_v1', 'ktagged_dynamic_hero_v1',
+     'ktagged_dynamic_collections_v4', 'ktagged_dynamic_photos_v4'].forEach((k) => {
       try { localStorage.removeItem(k); } catch (e) {}
     });
     STUDIO_STATE.inquiries = JSON.parse(localStorage.getItem('ktagged_inquiries_v2') || '[]');
@@ -8,8 +11,15 @@ async function initApp() {
     STUDIO_STATE.inquiries = [];
   }
 
-  loadStudioData();
-  window.PORTFOLIO_ITEMS = getPhotos();
+  // Each step is isolated so one failure can never stop the rest of the page.
+  const safe = async (fn) => {
+    try { await fn(); } catch (err) { console.error('[init]', fn.name || 'step', err); }
+  };
+
+  await safe(function loadData() {
+    loadStudioData();
+    window.PORTFOLIO_ITEMS = getPhotos();
+  });
 
   const dateInput = document.getElementById('book-date');
   if (dateInput) {
@@ -18,19 +28,17 @@ async function initApp() {
     dateInput.value = upcoming.toISOString().split('T')[0];
   }
 
-  renderAllDynamicViews();
-
-  if (typeof syncCollectionsFromManifestAndFolders === 'function') {
-    await syncCollectionsFromManifestAndFolders(false);
-  }
-  if (typeof discoverScrollerFolderPhotos === 'function') {
-    await discoverScrollerFolderPhotos();
-  }
-
-  renderAllDynamicViews();
-  updateInquiryUI();
-  setupScrollObserver();
-  startContinuousScrollEngine();
+  await safe(renderAllDynamicViews);
+  await safe(async function syncFolders() {
+    if (typeof syncCollectionsFromManifestAndFolders === 'function') await syncCollectionsFromManifestAndFolders(false);
+  });
+  await safe(async function scrollerFolder() {
+    if (typeof discoverScrollerFolderPhotos === 'function') await discoverScrollerFolderPhotos();
+  });
+  await safe(renderAllDynamicViews);
+  await safe(updateInquiryUI);
+  await safe(setupScrollObserver);
+  await safe(startContinuousScrollEngine);
 }
 
 window.addEventListener('DOMContentLoaded', initApp);
