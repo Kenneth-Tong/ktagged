@@ -1,8 +1,13 @@
 function startContinuousScrollEngine() {
-  const ribbonTrack = document.getElementById('horizontal-scroll-track');
-  if (ribbonTrack && !ribbonTrack.dataset.loopReady) {
-    ribbonTrack.innerHTML += ribbonTrack.innerHTML;
-    ribbonTrack.dataset.loopReady = 'true';
+  const getTrack = () => document.getElementById('horizontal-scroll-track');
+
+  function ensureLoop(track) {
+    if (!track || track.dataset.loopReady === 'true') return;
+    const childCount = track.children.length;
+    if (childCount > 0) {
+      track.innerHTML += track.innerHTML;
+      track.dataset.loopReady = 'true';
+    }
   }
 
   let currentX = 0;
@@ -16,7 +21,6 @@ function startContinuousScrollEngine() {
     const deltaY = nowScrollY - lastScrollY;
     lastScrollY = nowScrollY;
 
-    // Move horizontally in response to vertical scrolling
     targetX -= deltaY * 1.1;
     scrollDeltaBoost = Math.min(12, Math.abs(deltaY) * 0.2);
 
@@ -52,7 +56,9 @@ function startContinuousScrollEngine() {
   window.addEventListener('scroll', onScroll, { passive: true });
 
   function animateTrack() {
+    const ribbonTrack = getTrack();
     if (ribbonTrack) {
+      ensureLoop(ribbonTrack);
       const halfWidth = ribbonTrack.scrollWidth / 2;
 
       if (Math.abs(scrollDeltaBoost) > 0.01) {
