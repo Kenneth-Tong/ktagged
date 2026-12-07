@@ -21,24 +21,24 @@ async function initApp() {
     window.PORTFOLIO_ITEMS = getPhotos();
   });
 
-  const dateInput = document.getElementById('book-date');
-  if (dateInput) {
-    const upcoming = new Date();
-    upcoming.setDate(upcoming.getDate() + 3);
-    dateInput.value = upcoming.toISOString().split('T')[0];
-  }
+  // Booking date: today or later only (local time), defaulting to 3 days out.
+  if (typeof setupBookingDate === 'function') setupBookingDate();
 
+  // Show what we already have, then run the two folder scans at the same time
+  // (they used to run one after the other) and repaint as each one finishes.
   await safe(renderAllDynamicViews);
-  await safe(async function syncFolders() {
-    if (typeof syncCollectionsFromManifestAndFolders === 'function') await syncCollectionsFromManifestAndFolders(false);
-  });
-  await safe(async function scrollerFolder() {
+  const scanScroller = safe(async function scrollerFolder() {
     if (typeof discoverScrollerFolderPhotos === 'function') await discoverScrollerFolderPhotos();
-  });
-  await safe(renderAllDynamicViews);
+  }).then(() => safe(renderAllDynamicViews));
+  const scanCollections = safe(async function syncFolders() {
+    if (typeof syncCollectionsFromManifestAndFolders === 'function') await syncCollectionsFromManifestAndFolders(false);
+  }).then(() => safe(renderAllDynamicViews));
+
+  // Start the ribbon right away; it picks up photos as soon as they arrive.
   await safe(updateInquiryUI);
   await safe(setupScrollObserver);
   await safe(startContinuousScrollEngine);
+  await Promise.all([scanScroller, scanCollections]);
 }
 
 window.addEventListener('DOMContentLoaded', initApp);

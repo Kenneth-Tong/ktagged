@@ -13,6 +13,86 @@ const FORM_TARGET = INQUIRY_EMAIL;
 const FORM_ENDPOINT = `https://formsubmit.co/ajax/${FORM_TARGET}`;
 const INQUIRY_STORAGE_KEY = 'ktagged_inquiries_v2';
 
+// OPTIONAL backup sender (no activation step): get a free access key at https://web3forms.com
+// (enter ktong2233@gmail.com, the key is emailed instantly) and paste it between the quotes.
+// If both are set, each inquiry is tried with FormSubmit first, then Web3Forms.
+const WEB3FORMS_KEY = '';
+
+// While setting things up, show the reason a send failed under the receipt (small grey text).
+// Set to false once emails are arriving.
+const SHOW_FAILURE_DETAILS = true;
+let LAST_DELIVERY_ERROR = '';
+
+/* ---- Booking date: no past dates ---------------------------------------- */
+function localISODate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function setupBookingDate() {
+  const input = document.getElementById('book-date');
+  if (!input) return;
+  const today = localISODate(new Date());
+  input.min = today;                       // greys out past days in the date picker
+  const soon = new Date();
+  soon.setDate(soon.getDate() + 3);
+  if (!input.value || input.value < today) input.value = localISODate(soon);
+}
+
+async function sendViaFormSubmit(payload) {
+  try {
+    const res = await fetch(FORM_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    const ok = res.ok && String(data.success).toLowerCase() === 'true';
+    if (!ok) {
+      console.warn('[inquiry] FormSubmit did not deliver:', res.status, data);
+      LAST_DELIVERY_ERROR = `FormSubmit (${res.status}): ${data.message || JSON.stringify(data) || 'no message'}`;
+    }
+    return ok;
+  } catch (err) {
+    console.warn('[inquiry] FormSubmit request failed:', err);
+    LAST_DELIVERY_ERROR = `FormSubmit request was blocked or offline: ${err && err.message ? err.message : err}`;
+    return false;
+  }
+}
+
+async function sendViaWeb3Forms(payload, refId) {
+  if (!WEB3FORMS_KEY) return false;
+  try {
+    const lines = Object.entries(payload)
+      .filter(([k]) => !k.startsWith('_') && k !== 'name' && k !== 'email')
+      .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`);
+    const res = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        access_key: WEB3FORMS_KEY,
+        subject: payload._subject,
+        from_name: 'K.Tagged Website',
+        name: payload.name,
+        email: payload.email,
+        message: lines.join('\n')
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!data.success) {
+      console.warn('[inquiry] Web3Forms did not deliver:', res.status, data);
+      LAST_DELIVERY_ERROR += ` | Web3Forms (${res.status}): ${data.message || 'no message'}`;
+    }
+    return Boolean(data.success);
+  } catch (err) {
+    console.warn('[inquiry] Web3Forms request failed:', err);
+    LAST_DELIVERY_ERROR += ` | Web3Forms request failed: ${err && err.message ? err.message : err}`;
+    return false;
+  }
+}
+
 function toggleFaq(num) {
   const body = document.getElementById(`faq-body-${num}`);
   const icon = document.getElementById(`faq-icon-${num}`);
@@ -79,6 +159,16 @@ async function handleBookingSubmit(event) {
 
   if (!name || !email || !date) return;
 
+  const dateEl = document.getElementById('book-date');
+  if (date < localISODate(new Date())) {
+    if (dateEl) {
+      dateEl.setCustomValidity('Please choose today or a future date.');
+      dateEl.reportValidity();
+      dateEl.addEventListener('input', () => dateEl.setCustomValidity(''), { once: true });
+    }
+    return;
+  }
+
   const submitBtn = event.target.querySelector('button[type="submit"]');
   const origBtnText = submitBtn ? submitBtn.textContent : 'Submit Session Inquiry';
   if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending Inquiry...'; }
@@ -102,20 +192,9 @@ async function handleBookingSubmit(event) {
     Notes: notes || 'None'
   };
 
-  let sentBackend = false;
-  try {
-    const res = await fetch(FORM_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (res.ok) {
-      const data = await res.json().catch(() => ({}));
-      sentBackend = String(data.success).toLowerCase() === 'true';
-    }
-  } catch (err) {
-    sentBackend = false;
-  }
+  LAST_DELIVERY_ERROR = '';
+  let sentBackend = await sendViaFormSubmit(payload);
+  if (!sentBackend) sentBackend = await sendViaWeb3Forms(payload, refId);
 
   saveInquiryLocally({ refId, name, email, contact, type, date, location, notes, sentBackend, createdAt: new Date().toISOString() });
   updateInquiryUI();
@@ -146,6 +225,12 @@ async function handleBookingSubmit(event) {
       a.className = 'underline font-semibold';
       a.textContent = 'Click here to email your inquiry directly.';
       statusNote.append(a);
+      if (SHOW_FAILURE_DETAILS && LAST_DELIVERY_ERROR) {
+        const detail = document.createElement('span');
+        detail.className = 'block mt-2 text-[11px] text-forest-muted/80 font-mono break-words';
+        detail.textContent = `Details: ${LAST_DELIVERY_ERROR}`;
+        statusNote.append(detail);
+      }
     }
   }
 

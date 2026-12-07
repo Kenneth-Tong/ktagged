@@ -9,7 +9,7 @@
   'use strict';
 
   /* ---- Tuning ---------------------------------------------------------- */
-  const IDLE_SPEED  = 38;    // px per second while nobody is scrolling
+  const IDLE_SPEED  = 16;    // px per second while nobody is scrolling (raise to speed up)
   const SCROLL_GAIN = 1.4;   // how strongly page scrolling pushes the ribbon
   const SCROLL_EASE = 0.12;  // how quickly that push settles (0-1, per frame)
   const MAX_IMPULSE = 1800;  // cap so a huge flick can't fling it off

@@ -149,8 +149,25 @@ function detectGitHubRepoInfo() {
 }
 
 let _cachedGitHubTree = null;
-async function fetchGitHubImgTree() {
-  if (_cachedGitHubTree) return _cachedGitHubTree;
+let _treePromise = null;
+
+async function _loadImageTree() {
+  // 1. Prebuilt index written by the "Update image index" GitHub Action:
+  //    one tiny same-site file, no API limits, loads in a few milliseconds.
+  try {
+    const res = await fetch('assets/img-index.json', { cache: 'no-cache' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && Array.isArray(data.files) && data.files.length) {
+        // Photos that have a thumbnail (used by thumbSrc below).
+        window.THUMB_SET = new Set(Object.keys(data.dims || {}));
+        _cachedGitHubTree = data.files.map((path) => ({ path, type: 'blob' }));
+        return _cachedGitHubTree;
+      }
+    }
+  } catch (e) {}
+
+  // 2. Fallback: live GitHub API (slow and rate-limited, only used if the index is missing)
   const gh = detectGitHubRepoInfo();
   if (!gh || !gh.repo) return null;
   for (const br of [gh.branch, 'main', 'master']) {
@@ -172,6 +189,17 @@ async function fetchGitHubImgTree() {
   }
   return null;
 }
+
+function fetchGitHubImgTree() {
+  if (_cachedGitHubTree) return Promise.resolve(_cachedGitHubTree);
+  if (!_treePromise) {
+    _treePromise = _loadImageTree().then((t) => { if (!t) _treePromise = null; return t; });
+  }
+  return _treePromise;
+}
+
+// Start fetching the folder list the moment the script loads, not after the page finishes setting up.
+fetchGitHubImgTree();
 
 async function listDirectoryEntries(dirUrl) {
   const cleanPath = String(dirUrl || '').replace(/^\/+|\/+$/g, '');
@@ -855,8 +883,12 @@ function getSubcategoriesForCollection(collectionId) {
 /* ---- Image loading helpers: thumbnails, fade-in, no flash of empty boxes ---- */
 // assets/img/x/y.jpg  ->  assets/thumbs/x/y.jpg.jpg  (made by the "Update image index" GitHub Action)
 function thumbSrc(src) {
-  if (!src || /^(https?:|data:|\/)/.test(src) || !/^assets\/img\//.test(src)) return src;
-  return src.replace(/^assets\/img\//, 'assets/thumbs/') + '.jpg';
+  // Only use a thumbnail when the index says it really exists; otherwise use the original directly
+  // (avoids a wasted 404 request on every photo).
+  if (!src || !window.THUMB_SET || !/^assets\/img\//.test(src)) return src;
+  let raw = src;
+  try { raw = decodeURIComponent(src); } catch (e) {}
+  return window.THUMB_SET.has(raw) ? src.replace(/^assets\/img\//, 'assets/thumbs/') + '.jpg' : src;
 }
 
 // If a thumbnail doesn't exist (yet), quietly fall back to the original file.
@@ -1360,11 +1392,13 @@ function renderRibbon() {
   // Make sure one pass is at least 6 cards wide. The scroll engine adds the loop copies itself.
   const repeats = Math.max(1, Math.ceil(6 / Math.max(1, orderedPhotos.length)));
   const cards = [];
+  let cardIndex = 0;
   for (let r = 0; r < repeats; r++) {
     orderedPhotos.forEach((p) => {
+      const priority = cardIndex++ < 3 ? 'fetchpriority="high"' : '';
       cards.push(`
       <div class="${CARD} cursor-pointer" onclick="openLightboxById('${esc(p.id)}')">
-        <img src="${esc(thumbSrc(p.src))}" alt="${esc(p.title)}" data-orig-src="${esc(p.src)}" decoding="async" draggable="false"
+        <img src="${esc(thumbSrc(p.src))}" alt="${esc(p.title)}" data-orig-src="${esc(p.src)}" decoding="async" ${priority} draggable="false"
           onload="this.classList.add('is-loaded')" onerror="thumbError(this)"
           class="fade-img block w-full h-full object-cover select-none" />
       </div>`);

@@ -43,9 +43,9 @@
     return words.join(' ') || safeDecode(String(name || ''));
   }
 
+  // Photo names are shown exactly as the file is named (just without the extension).
   function prettyFile(name) {
-    const base = safeDecode(String(name || '')).replace(/\.[a-z0-9]+$/i, '');
-    return base.replace(/[-_]+/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()).trim() || 'Photo';
+    return safeDecode(String(name || '')).replace(/\.[a-z0-9]+$/i, '').trim() || 'Photo';
   }
 
   const pathAttr = (p) => p.map(encodeURIComponent).join('/');
@@ -66,7 +66,11 @@
       if (r.ok) {
         const d = await r.json();
         const f = Array.isArray(d) ? d : d && d.files;
-        if (Array.isArray(f) && f.length) return { paths: f, dims: (d && d.dims) || {} };
+        if (Array.isArray(f) && f.length) {
+          const dims = (d && d.dims) || {};
+          window.THUMB_SET = new Set(Object.keys(dims)); // photos that have a thumbnail
+          return { paths: f, dims };
+        }
       }
     } catch (e) { /* fall through */ }
 
@@ -491,6 +495,10 @@
     try { found = await fetchPaths(); } catch (e) { /* keep empty */ }
     S.root = buildTree(buildItems(found.paths, found.dims));
     S.loading = false;
+    try {
+      console.info('[work] folders found:', kidsOf(S.root).map((c) =>
+        `${c.title} (${c.all.length})` + (kidsOf(c).length ? ` → ${kidsOf(c).map((k) => `${k.title} (${k.all.length})`).join(', ')}` : '')));
+    } catch (e) { /* debug only */ }
 
     if (S.pending) {
       const p = S.pending; S.pending = null;
