@@ -1,19 +1,19 @@
 function startContinuousScrollEngine() {
   const getTrack = () => document.getElementById('horizontal-scroll-track');
 
-  function ensureLoop(track) {
-    if (!track) return;
+  function ensureLoopReady(track) {
+    if (!track) return false;
     if (track.dataset.loopReady !== 'true' && track.children.length > 0) {
       track.innerHTML += track.innerHTML;
       track.dataset.loopReady = 'true';
     }
+    return track.children.length > 0;
   }
 
   let currentX = 0;
   let targetX = 0;
   let lastScrollY = window.scrollY;
   let ticking = false;
-  let rafId = null;
 
   function updateChromeAndParallax() {
     const scrollY = window.scrollY;
@@ -51,8 +51,8 @@ function startContinuousScrollEngine() {
     const deltaY = nowScrollY - lastScrollY;
     lastScrollY = nowScrollY;
 
-    // Directly shift horizontal target whenever vertical scroll changes
-    targetX -= deltaY * 1.5;
+    // Shift horizontally in response to vertical scrolling
+    targetX -= deltaY * 1.4;
 
     if (!ticking) {
       window.requestAnimationFrame(updateChromeAndParallax);
@@ -60,15 +60,10 @@ function startContinuousScrollEngine() {
     }
   }
 
-  function stepAnimation() {
+  function tickTrack() {
     const track = getTrack();
-    if (track) {
-      ensureLoop(track);
+    if (track && ensureLoopReady(track)) {
       const halfWidth = track.scrollWidth / 2;
-
-      // Gentle continuous drift + vertical scroll responsiveness
-      targetX -= 0.45;
-
       if (halfWidth > 0) {
         while (targetX <= -halfWidth) {
           targetX += halfWidth;
@@ -80,20 +75,16 @@ function startContinuousScrollEngine() {
         }
       }
 
-      currentX += (targetX - currentX) * 0.22;
+      currentX += (targetX - currentX) * 0.2;
       track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
     }
 
-    rafId = window.requestAnimationFrame(stepAnimation);
+    window.requestAnimationFrame(tickTrack);
   }
 
   window.addEventListener('scroll', onScroll, { passive: true });
   updateChromeAndParallax();
-
-  if (rafId) {
-    window.cancelAnimationFrame(rafId);
-  }
-  rafId = window.requestAnimationFrame(stepAnimation);
+  window.requestAnimationFrame(tickTrack);
 }
 
 function setupScrollObserver() {
