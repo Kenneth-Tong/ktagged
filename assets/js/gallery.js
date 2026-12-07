@@ -12,7 +12,7 @@ const STUDIO_STATE = {
   scrollerFolderPhotos: [],
   scrollerSourceFilter: 'folder',
   inquiries: [],
-  workViewMode: 'collections', // 'collections' | 'collection-detail' | 'photos'
+  workViewMode: 'collections',
   activeCollectionId: null,
   activeSubcategoryId: 'all',
   filter: 'all',
@@ -40,26 +40,39 @@ const RIBBON_FRAME_LABELS = [
   'Archive Frame 10'
 ];
 
-
-
 function getImgFallbackCandidates(src) {
   if (!src || src.startsWith('data:') || src.startsWith('http')) return [];
   const clean = src.replace(/^\/+/, '');
   const basePath = (window.location.pathname || '/').replace(/[^/]*$/, '');
   const candidates = [];
+
   if (!src.startsWith('/')) {
     candidates.push('/' + clean);
   }
   if (basePath && basePath !== '/') {
     candidates.push((basePath + clean).replace(/\/+/g, '/'));
   }
-  if (/\.jpeg$/i.test(clean)) {
-    candidates.push(clean.replace(/\.jpeg$/i, '.jpg'));
-    candidates.push('/' + clean.replace(/\.jpeg$/i, '.jpg'));
-  } else if (/\.jpg$/i.test(clean)) {
-    candidates.push(clean.replace(/\.jpg$/i, '.jpeg'));
-    candidates.push('/' + clean.replace(/\.jpg$/i, '.jpeg'));
+
+  const altRoots = [];
+  if (clean.startsWith('assets/img/')) {
+    altRoots.push(clean.replace(/^assets\/img\//, 'img/'));
+  } else if (clean.startsWith('img/')) {
+    altRoots.push(clean.replace(/^img\//, 'assets/img/'));
   }
+  altRoots.forEach((r) => {
+    candidates.push(r);
+    if (!r.startsWith('/')) candidates.push('/' + r);
+  });
+
+  [clean, ...altRoots].forEach((variant) => {
+    if (/\.jpeg$/i.test(variant)) {
+      candidates.push(variant.replace(/\.jpeg$/i, '.jpg'));
+      candidates.push(variant.replace(/\.jpeg$/i, '.JPG'));
+    } else if (/\.jpg$/i.test(variant)) {
+      candidates.push(variant.replace(/\.jpg$/i, '.jpeg'));
+    }
+  });
+
   return [...new Set(candidates)].filter((c) => c !== src);
 }
 
@@ -126,7 +139,7 @@ function buildAssetSrc(folderPath, fileName) {
   const cleanFolder = String(folderPath || '').replace(/\/+$/, '');
   const cleanFile = String(fileName || '').trim().replace(/^\/+/, '');
   if (!cleanFile) return '';
-  if (cleanFile.startsWith('http') || cleanFile.startsWith('/') || cleanFile.startsWith('assets/')) {
+  if (cleanFile.startsWith('http') || cleanFile.startsWith('/') || cleanFile.startsWith('assets/') || cleanFile.startsWith('img/')) {
     return cleanFile;
   }
   return `${cleanFolder}/${encodeURI(cleanFile)}`;
@@ -152,22 +165,20 @@ let _cachedGitHubTree = null;
 let _treePromise = null;
 
 async function _loadImageTree() {
-  // 1. Prebuilt index written by the "Update image index" GitHub Action:
-  //    one tiny same-site file, no API limits, loads in a few milliseconds.
-  try {
-    const res = await fetch('assets/img-index.json', { cache: 'no-cache' });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && Array.isArray(data.files) && data.files.length) {
-        // Photos that have a thumbnail (used by thumbSrc below).
-        window.THUMB_SET = new Set(Object.keys(data.dims || {}));
-        _cachedGitHubTree = data.files.map((path) => ({ path, type: 'blob' }));
-        return _cachedGitHubTree;
+  for (const indexUrl of ['assets/img-index.json', 'img-index.json']) {
+    try {
+      const res = await fetch(indexUrl, { cache: 'no-cache' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.files) && data.files.length) {
+          window.THUMB_SET = new Set(Object.keys(data.dims || {}));
+          _cachedGitHubTree = data.files.map((path) => ({ path, type: 'blob' }));
+          return _cachedGitHubTree;
+        }
       }
-    }
-  } catch (e) {}
+    } catch (e) {}
+  }
 
-  // 2. Fallback: live GitHub API (slow and rate-limited, only used if the index is missing)
   const gh = detectGitHubRepoInfo();
   if (!gh || !gh.repo) return null;
   for (const br of [gh.branch, 'main', 'master']) {
@@ -198,7 +209,6 @@ function fetchGitHubImgTree() {
   return _treePromise;
 }
 
-// Start fetching the folder list the moment the script loads, not after the page finishes setting up.
 fetchGitHubImgTree();
 
 async function listDirectoryEntries(dirUrl) {
@@ -208,7 +218,6 @@ async function listDirectoryEntries(dirUrl) {
   const seenDirs = new Set();
   const seenFiles = new Set();
 
-  // 1. Try recursive GitHub Git Tree first (fast, single API call, finds every file regardless of name)
   const tree = await fetchGitHubImgTree();
   if (Array.isArray(tree)) {
     const prefix = cleanPath + '/';
@@ -235,7 +244,6 @@ async function listDirectoryEntries(dirUrl) {
     return { dirs, files, source: 'github-tree' };
   }
 
-  // 2. Fallback to GitHub Contents API for single directory
   const gh = detectGitHubRepoInfo();
   if (gh && gh.repo) {
     try {
@@ -263,7 +271,6 @@ async function listDirectoryEntries(dirUrl) {
     } catch (e) {}
   }
 
-  // 3. Fallback to HTTP directory listing (for local dev servers)
   if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
     try {
       const res = await fetch(`${cleanPath}/`, { cache: 'no-store' });
@@ -545,7 +552,6 @@ async function discoverScrollerFolderPhotos() {
   manifestFiles.forEach((f, i) => addFile(f, i));
   const listing = await listDirectoryEntries(folder);
 
-  // Scan numbered subfolders inside assets/img/scroller/ (e.g., 01/, 02/, 03/) in numeric order first
   if (listing.dirs && listing.dirs.length) {
     const sortedDirs = [...listing.dirs].sort((a, b) => {
       const na = extractNumericOrderKey(a);
@@ -566,7 +572,6 @@ async function discoverScrollerFolderPhotos() {
     }
   }
 
-  // Also include any root-level files in assets/img/scroller/
   const sortedRootFiles = [...(listing.files || [])].sort((a, b) =>
     String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' })
   );
@@ -623,7 +628,6 @@ async function syncCollectionsFromManifestAndFolders(showAlert = false) {
         if (STUDIO_STATE.photos.length > beforeLen) addedAny = true;
       });
 
-      // Discover nested subfolders inside this collection folder (e.g., portraits/linkedin-headshots)
       if (subListing.dirs.length > 0) {
         for (const nestedDirName of subListing.dirs) {
           const manifestSub =
@@ -662,78 +666,6 @@ async function syncCollectionsFromManifestAndFolders(showAlert = false) {
 
 async function scanCollectionFolders() {
   await syncCollectionsFromManifestAndFolders(true);
-}
-
-function handleFolderUpload(event) {
-  const files = Array.from((event.target && event.target.files) || []);
-  if (!files.length) return;
-
-  const imageFiles = files.filter((f) => f.type.startsWith('image/') || isImageFilename(f.name));
-  if (!imageFiles.length) {
-    alert('No image files found in the selected folder.');
-    event.target.value = '';
-    return;
-  }
-
-  // Group files by folder / optional subfolder structure (e.g., portraits/linkedin-headshots/01.jpg or landscape/01.jpg)
-  let processed = 0;
-  let lastColId = null;
-
-  imageFiles.forEach((file) => {
-    const relPath = file.webkitRelativePath || '';
-    const parts = relPath.split('/').filter(Boolean);
-    let colName = 'landscape';
-    let subName = '';
-
-    if (parts.length >= 4 && parts[0].toLowerCase() === 'collections') {
-      colName = parts[1];
-      subName = parts[2];
-    } else if (parts.length === 3) {
-      if (parts[0].toLowerCase() === 'collections') {
-        colName = parts[1];
-      } else {
-        colName = parts[0];
-        subName = parts[1];
-      }
-    } else if (parts.length === 2) {
-      colName = parts[0];
-    }
-
-    const col = ensureCollectionForFolder(colName);
-    col.manual = true;
-    lastColId = col.id;
-    const subObj = subName ? ensureSubcollectionForFolder(col, subName) : null;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const cleanName = file.name.replace(/\/$/, '');
-      const repoPath = subObj
-        ? `assets/img/collections/${col.folderName || col.id}/${subObj.folderName}/${cleanName}`
-        : `assets/img/collections/${col.folderName || col.id}/${cleanName}`;
-      const dataUrl = String(reader.result || '');
-      STUDIO_STATE.photos.push({
-        id: `photo-${col.id}-${subObj ? subObj.id : 'root'}-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
-        title: formatTitleFromFilename(cleanName),
-        category: col.id,
-        categoryLabel: col.title,
-        subcategory: subObj ? subObj.id : '',
-        subcategoryLabel: subObj ? subObj.title : '',
-        src: dataUrl || repoPath,
-        repoPath,
-        featured: true,
-        order: STUDIO_STATE.photos.length
-      });
-      processed += 1;
-      if (processed === imageFiles.length) {
-        saveStudioData(true);
-        if (lastColId) openCollectionPhotos(lastColId);
-        alert(`Imported ${processed} photo(s) into "${col.title}".`);
-      }
-    };
-    reader.readAsDataURL(file);
-  });
-
-  event.target.value = '';
 }
 
 function loadStudioData() {
@@ -880,18 +812,13 @@ function getSubcategoriesForCollection(collectionId) {
   return [...seen].map(([id, label]) => ({ id, label }));
 }
 
-/* ---- Image loading helpers: thumbnails, fade-in, no flash of empty boxes ---- */
-// assets/img/x/y.jpg  ->  assets/thumbs/x/y.jpg.jpg  (made by the "Update image index" GitHub Action)
 function thumbSrc(src) {
-  // Only use a thumbnail when the index says it really exists; otherwise use the original directly
-  // (avoids a wasted 404 request on every photo).
-  if (!src || !window.THUMB_SET || !/^assets\/img\//.test(src)) return src;
+  if (!src || !window.THUMB_SET || !/^(?:assets\/)?img\//.test(src)) return src;
   let raw = src;
   try { raw = decodeURIComponent(src); } catch (e) {}
-  return window.THUMB_SET.has(raw) ? src.replace(/^assets\/img\//, 'assets/thumbs/') + '.jpg' : src;
+  return window.THUMB_SET.has(raw) ? src.replace(/^(?:assets\/)?img\//, 'assets/thumbs/') + '.jpg' : src;
 }
 
-// If a thumbnail doesn't exist (yet), quietly fall back to the original file.
 function thumbError(img) {
   if (!img) return;
   const orig = img.getAttribute('data-orig-src');
@@ -909,7 +836,6 @@ function imgReveal(img) {
   if (slot) slot.classList.remove('skeleton');
 }
 
-// Safety net: never leave a photo invisible if a load event is missed.
 setTimeout(() => {
   document.querySelectorAll('.fade-img:not(.is-loaded)').forEach((el) => {
     if (el.complete) el.classList.add('is-loaded');
@@ -937,9 +863,8 @@ function renderHeroSlots() {
     null;
 
   const applySlot = (el, photo) => {
-    if (!photo || !photo.src) return; // keep the clean skeleton until a photo exists
+    if (!photo || !photo.src) return;
     const existing = el.querySelector('img.hero-dynamic-img');
-    // Already showing this photo? Leave it alone so re-renders never cause a flash.
     if (existing && existing.getAttribute('data-orig-src') === photo.src) return;
     if (existing) existing.remove();
 
@@ -962,320 +887,6 @@ function renderHeroSlots() {
   applySlot(slot2El, chosen2);
 }
 
-function renderTabs() {
-  const el = document.getElementById('album-tabs');
-  if (!el) return;
-
-  // Hide global category tabs when inside a dedicated collection view so the user only sees that collection
-  if (STUDIO_STATE.workViewMode === 'collection-detail') {
-    el.classList.add('hidden');
-    el.innerHTML = '';
-    return;
-  }
-
-  el.classList.remove('hidden');
-  const photos = getPhotos();
-  const tab = (id, label, count) => {
-    const on = STUDIO_STATE.workViewMode === 'photos' && STUDIO_STATE.filter === id;
-    return `<button onclick="filterAlbum('${esc(id)}')" class="album-tab px-5 py-2.5 rounded-full text-xs sm:text-sm font-display ${
-      on
-        ? 'font-bold bg-[#18241E] text-white shadow-xs'
-        : 'font-medium bg-[#F5F8F6] text-[#55655C] hover:text-[#18241E] border border-[#DCE7E1]'
-    } transition-all">${esc(label)} (${count})</button>`;
-  };
-  el.innerHTML =
-    tab('all', 'All Work', photos.length) +
-    getCategories()
-      .map((c) => tab(c.id, c.label, photos.filter((p) => p.category === c.id).length))
-      .join('');
-}
-
-function renderSubcollectionTabs() {
-  const subBar = document.getElementById('subcollection-tabs');
-  if (!subBar) return;
-
-  if (STUDIO_STATE.workViewMode !== 'collection-detail' || !STUDIO_STATE.activeCollectionId) {
-    subBar.classList.add('hidden');
-    subBar.innerHTML = '';
-    return;
-  }
-
-  const colId = STUDIO_STATE.activeCollectionId;
-  const colPhotos = getPhotos().filter((p) => p.category === colId);
-  const subcats = getSubcategoriesForCollection(colId);
-
-  subBar.classList.remove('hidden');
-  subBar.classList.add('flex');
-
-  const pill = (subId, label, count) => {
-    const isActive = STUDIO_STATE.activeSubcategoryId === subId;
-    return `<button type="button" onclick="filterSubcollection('${esc(subId)}')"
-      class="px-4 py-2 rounded-full text-xs sm:text-sm font-display ${
-        isActive
-          ? 'font-bold bg-[#18241E] text-white shadow-xs'
-          : 'font-medium bg-white text-[#55655C] hover:text-[#18241E] border border-[#DCE7E1]'
-      } transition-all">${esc(label)} (${count})</button>`;
-  };
-
-  let html = pill('all', `All ${getCollectionLabel(colId)}`, colPhotos.length);
-  subcats.forEach((sc) => {
-    const count = colPhotos.filter((p) => p.subcategory === sc.id).length;
-    html += pill(sc.id, sc.label, count);
-  });
-
-  subBar.innerHTML = html;
-}
-
-function backToAllCollections() {
-  STUDIO_STATE.workViewMode = 'collections';
-  STUDIO_STATE.activeCollectionId = null;
-  STUDIO_STATE.activeSubcategoryId = 'all';
-  STUDIO_STATE.filter = 'all';
-  renderGallery();
-}
-
-function setWorkViewMode(mode) {
-  if (mode === 'collections') {
-    backToAllCollections();
-    return;
-  }
-  STUDIO_STATE.workViewMode = 'photos';
-  STUDIO_STATE.activeCollectionId = null;
-  STUDIO_STATE.activeSubcategoryId = 'all';
-  renderGallery();
-}
-
-function openCollectionPhotos(categoryId, subcategoryId = 'all') {
-  if (!categoryId || categoryId === 'all') {
-    setWorkViewMode('photos');
-    return;
-  }
-  STUDIO_STATE.workViewMode = 'collection-detail';
-  STUDIO_STATE.activeCollectionId = categoryId;
-  STUDIO_STATE.activeSubcategoryId = subcategoryId || 'all';
-  STUDIO_STATE.filter = categoryId;
-  renderGallery();
-}
-
-function filterSubcollection(subcategoryId) {
-  STUDIO_STATE.activeSubcategoryId = subcategoryId || 'all';
-  renderGallery();
-}
-
-function renderCollectionsOverviewGrid() {
-  const grid = document.getElementById('collections-overview-grid');
-  if (!grid) return;
-
-  if (STUDIO_STATE.workViewMode !== 'collections') {
-    grid.classList.add('hidden');
-    grid.innerHTML = '';
-    return;
-  }
-
-  grid.classList.remove('hidden');
-  const cols = getCollections();
-  const photos = getPhotos();
-
-  if (!cols.length) {
-    grid.innerHTML = '<p class="text-sm text-[#55655C] py-8">No collection folders found in assets/img/collections/.</p>';
-    return;
-  }
-
-  grid.innerHTML = cols
-    .map((col, idx) => {
-      const matching = photos.filter((p) => p.category === col.id);
-      const cover = matching.find((p) => p.featured !== false) || matching[0];
-      const subcats = getSubcategoriesForCollection(col.id);
-      const folderPath = `assets/img/collections/${col.folderName || col.id}/`;
-      const subSummary = subcats.length
-        ? subcats.map((s) => s.label).join(' • ')
-        : 'Open collection photos →';
-
-      return `
-        <article onclick="openCollectionPhotos('${esc(col.id)}')"
-          class="group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between">
-          <div class="relative h-52 w-full bg-[#F5F8F6] border-b border-[#DCE7E1] p-4 flex flex-col justify-between overflow-hidden">
-            ${
-              cover && cover.src
-                ? `<img src="${esc(cover.src)}" alt="${esc(col.title)}" loading="lazy" onerror="handleImgError(this, '.col-slot-fallback')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-                   <div class="col-slot-fallback hidden absolute inset-0 flex flex-col items-center justify-center px-4 text-center pointer-events-none">
-                     <span class="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-mono font-bold text-[#2D6A4F] uppercase">Collection 0${idx + 1}</span>
-                     <span class="text-[11px] font-mono text-[#55655C] mt-2">${esc(folderPath)}</span>
-                   </div>`
-                : `<div class="absolute inset-0 flex flex-col items-center justify-center px-4 text-center pointer-events-none">
-                     <span class="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-mono font-bold text-[#2D6A4F] uppercase">Collection 0${idx + 1}</span>
-                     <span class="text-[11px] font-mono text-[#55655C] mt-2">${esc(folderPath)}</span>
-                   </div>`
-            }
-            <div class="relative z-10 flex items-center justify-between gap-2">
-              <span class="px-3 py-1 rounded-full bg-white/95 text-[#18241E] border border-[#DCE7E1] text-[11px] font-semibold">
-                ${matching.length} ${matching.length === 1 ? 'Photo' : 'Photos'}
-              </span>
-              ${
-                subcats.length
-                  ? `<span class="px-2.5 py-1 rounded-full bg-[#18241E]/90 text-white text-[10px] font-bold tracking-wide">
-                      ${subcats.length} ${subcats.length === 1 ? 'Subfolder' : 'Subfolders'}
-                    </span>`
-                  : ''
-              }
-            </div>
-          </div>
-          <div class="p-5 flex items-center justify-between gap-3 bg-white">
-            <div class="min-w-0">
-              <h3 class="font-display font-bold text-lg text-[#18241E] group-hover:text-[#2D6A4F] transition-colors truncate">${esc(col.title)}</h3>
-              <p class="text-xs text-[#55655C] mt-1 truncate">${esc(subSummary)}</p>
-            </div>
-            <span class="text-[#55655C] group-hover:text-[#2D6A4F] font-bold text-base">↗</span>
-          </div>
-        </article>
-      `;
-    })
-    .join('');
-}
-
-function renderGallery() {
-  const colsBtn = document.getElementById('view-mode-collections-btn');
-  const photosBtn = document.getElementById('view-mode-photos-btn');
-  const modeSwitcher = document.getElementById('work-mode-switcher');
-  const backBar = document.getElementById('collection-back-bar');
-  const breadcrumbEl = document.getElementById('collection-breadcrumb-path');
-  const titleEl = document.getElementById('active-album-title');
-  const descEl = document.getElementById('active-album-desc');
-
-  const isDetail = STUDIO_STATE.workViewMode === 'collection-detail' && Boolean(STUDIO_STATE.activeCollectionId);
-
-  if (backBar) {
-    if (isDetail) {
-      backBar.classList.remove('hidden');
-      backBar.classList.add('flex');
-    } else {
-      backBar.classList.add('hidden');
-      backBar.classList.remove('flex');
-    }
-  }
-
-  if (modeSwitcher) {
-    if (isDetail) {
-      modeSwitcher.classList.add('hidden');
-    } else {
-      modeSwitcher.classList.remove('hidden');
-    }
-  }
-
-  if (colsBtn && photosBtn) {
-    const isCols = STUDIO_STATE.workViewMode === 'collections';
-    colsBtn.className = isCols
-      ? 'px-5 py-2 rounded-full text-xs sm:text-sm font-display font-bold bg-forest text-white transition-all'
-      : 'px-5 py-2 rounded-full text-xs sm:text-sm font-display font-medium text-forest-muted hover:text-forest transition-all';
-    photosBtn.className = !isCols
-      ? 'px-5 py-2 rounded-full text-xs sm:text-sm font-display font-bold bg-forest text-white transition-all'
-      : 'px-5 py-2 rounded-full text-xs sm:text-sm font-display font-medium text-forest-muted hover:text-forest transition-all';
-  }
-
-  if (isDetail) {
-    const colObj = STUDIO_STATE.collections.find((c) => c.id === STUDIO_STATE.activeCollectionId);
-    const colTitle = colObj ? colObj.title : getCollectionLabel(STUDIO_STATE.activeCollectionId);
-    const subcats = getSubcategoriesForCollection(STUDIO_STATE.activeCollectionId);
-    const activeSub = subcats.find((s) => s.id === STUDIO_STATE.activeSubcategoryId);
-
-    if (titleEl) {
-      titleEl.textContent = activeSub ? `${colTitle} — ${activeSub.label}` : colTitle;
-    }
-    if (descEl) {
-      descEl.textContent = subcats.length
-        ? `Viewing ${colTitle}. Select a subfolder filter below to narrow down frames, or return to All Collections.`
-        : `Viewing all frames inside ${colTitle}.`;
-    }
-    if (breadcrumbEl) {
-      const folderBase = `assets/img/collections/${(colObj && colObj.folderName) || STUDIO_STATE.activeCollectionId}/`;
-      breadcrumbEl.textContent = activeSub ? `${folderBase}${activeSub.id}/` : folderBase;
-    }
-  } else if (STUDIO_STATE.workViewMode === 'collections') {
-    if (titleEl) titleEl.textContent = 'Collections';
-    if (descEl) {
-      descEl.textContent =
-        'Select a collection like Portraits or Landscape to open its dedicated view and subfolders, or switch to Photos to browse everything.';
-    }
-    if (breadcrumbEl) breadcrumbEl.textContent = '';
-  } else {
-    const cat = getCategories().find((c) => c.id === STUDIO_STATE.filter);
-    if (titleEl) titleEl.textContent = cat ? cat.label : 'All Photos';
-    if (descEl) descEl.textContent = 'Browse individual frames across your studio archive.';
-    if (breadcrumbEl) breadcrumbEl.textContent = '';
-  }
-
-  renderCollectionsOverviewGrid();
-  renderSubcollectionTabs();
-
-  const grid = document.getElementById('gallery-masonry');
-  if (!grid) return;
-
-  if (STUDIO_STATE.workViewMode === 'collections') {
-    grid.classList.add('hidden');
-    grid.innerHTML = '';
-    STUDIO_STATE.visible = [];
-    renderTabs();
-    return;
-  }
-
-  grid.classList.remove('hidden');
-  const photos = getPhotos();
-
-  if (isDetail) {
-    let scoped = photos.filter((p) => p.category === STUDIO_STATE.activeCollectionId);
-    if (STUDIO_STATE.activeSubcategoryId === '__general__') {
-      scoped = scoped.filter((p) => !p.subcategory);
-    } else if (STUDIO_STATE.activeSubcategoryId && STUDIO_STATE.activeSubcategoryId !== 'all') {
-      scoped = scoped.filter((p) => p.subcategory === STUDIO_STATE.activeSubcategoryId);
-    }
-    STUDIO_STATE.visible = scoped;
-  } else {
-    STUDIO_STATE.visible =
-      STUDIO_STATE.filter === 'all' ? photos : photos.filter((p) => p.category === STUDIO_STATE.filter);
-  }
-
-  if (!STUDIO_STATE.visible.length) {
-    if (isDetail) {
-      const colId = STUDIO_STATE.activeCollectionId;
-      const subId = STUDIO_STATE.activeSubcategoryId;
-      const pathHint =
-        subId && subId !== 'all' && subId !== '__general__'
-          ? `assets/img/collections/${colId}/${subId}/`
-          : `assets/img/collections/${colId}/`;
-      grid.innerHTML = `<p class="text-[#55655C] text-sm py-12">No photos in this section yet — upload images to <code class="font-mono text-[#18241E]">${esc(pathHint)}</code>.</p>`;
-    } else {
-      const activeLabel = STUDIO_STATE.filter === 'all' ? 'All Photos' : getCollectionLabel(STUDIO_STATE.filter);
-      const activeFolder = STUDIO_STATE.filter === 'all' ? 'landscape' : STUDIO_STATE.filter;
-      grid.innerHTML = `<p class="text-[#55655C] text-sm py-12">No photos in ${esc(activeLabel)} yet — place images in assets/img/collections/${esc(activeFolder)}/.</p>`;
-    }
-  } else {
-    grid.innerHTML = STUDIO_STATE.visible
-      .map((p, i) => {
-        const badge = p.subcategory
-          ? `${p.categoryLabel || getCollectionLabel(p.category)} • ${p.subcategoryLabel || getSubcollectionLabel(p.category, p.subcategory)}`
-          : p.categoryLabel || getCollectionLabel(p.category);
-        return `
-      <figure class="masonry-item group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1]" onclick="openLightbox(${i})">
-        <img src="${esc(p.src)}" alt="${esc(p.title)}" data-orig-src="${esc(p.src)}" onerror="smartImgError(this)" loading="lazy" class="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]" />
-        <figcaption class="p-4 bg-white">
-          <span class="text-[10px] uppercase tracking-wider text-[#2D6A4F] font-bold">${esc(badge)}</span>
-          <p class="font-display font-bold text-sm text-[#18241E] mt-0.5">${esc(p.title)}</p>
-        </figcaption>
-      </figure>`;
-      })
-      .join('');
-  }
-  renderTabs();
-}
-
-function filterAlbum(id) {
-  STUDIO_STATE.workViewMode = 'photos';
-  STUDIO_STATE.activeCollectionId = null;
-  STUDIO_STATE.activeSubcategoryId = 'all';
-  STUDIO_STATE.filter = id || 'all';
-  renderGallery();
-}
-
 function nudgeFeaturedSlider(dir) {
   const scroller = document.getElementById('featured-albums-scroller');
   if (!scroller) return;
@@ -1286,7 +897,9 @@ function nudgeFeaturedSlider(dir) {
 function openFeaturedAlbum(categoryId) {
   switchPage('work');
   setTimeout(() => {
-    openCollectionPhotos(categoryId, 'all');
+    if (typeof window.openCollectionPhotos === 'function') {
+      window.openCollectionPhotos(categoryId, 'all');
+    }
   }, 60);
 }
 
@@ -1299,7 +912,7 @@ function renderFeaturedAlbums() {
   if (!featuredCols.length) {
     scroller.className = 'flex flex-wrap justify-center items-center gap-6 pb-4';
     scroller.innerHTML =
-      '<p class="text-sm text-[#55655C] py-6 text-center">No featured collections active yet — add collection folders inside assets/img/collections/.</p>';
+      '<p class="text-sm text-[#55655C] py-6 text-center">No featured collections active yet — add collection folders inside collections/.</p>';
     return;
   }
 
@@ -1329,7 +942,7 @@ function renderFeaturedAlbums() {
         <div class="relative h-56 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col justify-between p-4 overflow-hidden">
           ${
             coverPhoto && coverPhoto.src
-              ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" loading="lazy" onerror="handleImgError(this, '.feat-slot-fallback')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+              ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" data-orig-src="${esc(coverPhoto.src)}" loading="lazy" onerror="smartImgError(this, '.feat-slot-fallback')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
                  <div class="feat-slot-fallback hidden absolute inset-0 flex flex-col items-center justify-center px-4 text-center pointer-events-none">
                    <span class="px-2.5 py-1 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-mono font-bold text-[#2D6A4F] uppercase">Frame Slot 0${idx + 1}</span>
                    <span class="text-[11px] font-mono text-[#55655C] mt-2 line-clamp-1">${esc(slotText)}</span>
@@ -1379,7 +992,6 @@ function renderRibbon() {
   const photos = getScrollerSourcePhotos();
   const CARD = 'ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[308px] rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] flex flex-col';
 
-  // Nothing yet: plain quiet placeholders (no labels), replaced as soon as photos are found.
   if (!photos.length) {
     track.innerHTML = Array.from({ length: 6 }, () => `<div class="${CARD}" aria-hidden="true"></div>`).join('');
     return;
@@ -1389,7 +1001,6 @@ function renderRibbon() {
   const nonFeatured = photos.filter((p) => p.featured === false);
   const orderedPhotos = [...featuredPhotos, ...nonFeatured];
 
-  // Make sure one pass is at least 6 cards wide. The scroll engine adds the loop copies itself.
   const repeats = Math.max(1, Math.ceil(6 / Math.max(1, orderedPhotos.length)));
   const cards = [];
   let cardIndex = 0;
@@ -1414,481 +1025,24 @@ function renderRibbon() {
   track.innerHTML = cards.join('');
 }
 
+function populateStudioManager() {}
+
 function renderAllDynamicViews() {
   renderHeroSlots();
   renderRibbon();
   renderFeaturedAlbums();
-  renderGallery();
+  if (typeof window.renderGallery === 'function') {
+    window.renderGallery();
+  }
   populateStudioManager();
-}
-
-function toggleStudioManager(show) {
-  const modal = document.getElementById('studio-manager-modal');
-  if (!modal) return;
-  if (show) {
-    populateStudioManager();
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-  } else {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
-}
-
-function setScrollerSourceFilter(val) {
-  STUDIO_STATE.scrollerSourceFilter = val || 'folder';
-  renderRibbon();
-  populateStudioManager();
-}
-
-function getCollectionFolderPath(categoryId, subcategoryId = '') {
-  const cleanId = slugifyCategory(categoryId || 'landscape');
-  const cleanSub = subcategoryId ? slugifyCategory(subcategoryId) : '';
-  return cleanSub
-    ? `assets/img/collections/${cleanId}/${cleanSub}/`
-    : `assets/img/collections/${cleanId}/`;
-}
-
-function syncSubcollectionOptionsForPhotoForm() {
-  const colEl = document.getElementById('mgr-photo-collection');
-  const subEl = document.getElementById('mgr-photo-subcollection');
-  if (!colEl || !subEl) return;
-
-  const colId = colEl.value || (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'landscape';
-  const prevSub = subEl.value;
-  const subcats = getSubcategoriesForCollection(colId);
-
-  subEl.innerHTML =
-    `<option value="">All / Main Category</option>` +
-    subcats.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('');
-
-  if (prevSub && subcats.some((s) => s.id === prevSub)) {
-    subEl.value = prevSub;
-  }
-}
-
-function syncCollectionFolderHint() {
-  const colEl = document.getElementById('mgr-photo-collection');
-  const subEl = document.getElementById('mgr-photo-subcollection');
-  const pathEl = document.getElementById('mgr-collection-folder-path');
-  const colId = (colEl && colEl.value) || (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'landscape';
-  const subId = (subEl && subEl.value) || '';
-  if (pathEl) {
-    pathEl.textContent = getCollectionFolderPath(colId, subId);
-  }
-}
-
-function useCollectionFolderPath() {
-  const colEl = document.getElementById('mgr-photo-collection');
-  const subEl = document.getElementById('mgr-photo-subcollection');
-  const urlEl = document.getElementById('mgr-photo-url');
-  const titleEl = document.getElementById('mgr-photo-title');
-  const colId = (colEl && colEl.value) || (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'landscape';
-  const subId = (subEl && subEl.value) || '';
-  const baseFolder = getCollectionFolderPath(colId, subId);
-  const rawSlug = slugifyCategory((titleEl && titleEl.value) || 'photo-01');
-  if (urlEl) {
-    urlEl.value = `${baseFolder}${rawSlug}.jpg`;
-    urlEl.focus();
-  }
-}
-
-function populateStudioManager() {
-  const cols = getCollections();
-  const photos = getPhotos();
-
-  const subParentSelect = document.getElementById('mgr-subcol-parent');
-  if (subParentSelect) {
-    const prevParent = subParentSelect.value;
-    subParentSelect.innerHTML = cols
-      .map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`)
-      .join('');
-    if (prevParent && cols.some((c) => c.id === prevParent)) {
-      subParentSelect.value = prevParent;
-    }
-  }
-
-  const photoColSelect = document.getElementById('mgr-photo-collection');
-  const photoSubSelect = document.getElementById('mgr-photo-subcollection');
-  if (photoColSelect) {
-    const currentVal = photoColSelect.value;
-    photoColSelect.innerHTML = cols
-      .map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`)
-      .join('');
-    if (currentVal && cols.some((c) => c.id === currentVal)) {
-      photoColSelect.value = currentVal;
-    }
-    photoColSelect.onchange = () => {
-      syncSubcollectionOptionsForPhotoForm();
-      syncCollectionFolderHint();
-    };
-    if (photoSubSelect) {
-      photoSubSelect.onchange = syncCollectionFolderHint;
-    }
-    syncSubcollectionOptionsForPhotoForm();
-    syncCollectionFolderHint();
-  }
-
-  const scrollerSrcSelect = document.getElementById('mgr-scroller-source');
-  if (scrollerSrcSelect) {
-    const folderCount = (STUDIO_STATE.scrollerFolderPhotos || []).length;
-    const allCount = folderCount + photos.length;
-    scrollerSrcSelect.innerHTML =
-      `<option value="folder">Scroller Folder: assets/img/scroller/ (${folderCount})</option>` +
-      `<option value="all">All Scroller + Gallery Photos (${allCount})</option>` +
-      cols.map((c) => `<option value="${esc(c.id)}">Collection: ${esc(c.title)} (${photos.filter((p) => p.category === c.id).length})</option>`).join('');
-    scrollerSrcSelect.value = STUDIO_STATE.scrollerSourceFilter || 'folder';
-  }
-
-  const colListEl = document.getElementById('mgr-collections-list');
-  if (colListEl) {
-    colListEl.innerHTML = cols
-      .map((c, idx) => {
-        const count = photos.filter((p) => p.category === c.id).length;
-        const subcats = getSubcategoriesForCollection(c.id);
-        const subBadges = subcats.length
-          ? `<div class="flex flex-wrap items-center gap-1.5 mt-2">
-              ${subcats
-                .map(
-                  (s) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#DCE7E1] text-[10px] font-medium text-[#18241E]">
-                    ${esc(s.label)}
-                    <button type="button" onclick="deleteSubcollection('${esc(c.id)}', '${esc(s.id)}')" class="text-[#55655C] hover:text-[#18241E] font-bold ml-0.5" title="Remove subfolder">×</button>
-                  </span>`
-                )
-                .join('')}
-            </div>`
-          : '';
-
-        return `
-          <div class="p-3 rounded-2xl bg-[#F5F8F6] border border-[#DCE7E1]">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <p class="font-display font-bold text-xs sm:text-sm text-[#18241E] truncate">${esc(c.title)} <span class="text-[#55655C] font-normal">(${count})</span></p>
-                <p class="text-[11px] text-[#55655C] truncate">${esc(c.title)}${subcats.length ? ' • ' + subcats.map(s => s.label).join(', ') : ''}</p>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="toggleCollectionFeatured('${esc(c.id)}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                  c.featured !== false
-                    ? 'bg-[#2D6A4F] text-white border-[#2D6A4F]'
-                    : 'bg-white text-[#55655C] border-[#DCE7E1]'
-                }">${c.featured !== false ? 'Featured' : 'Hidden'}</button>
-                <button type="button" onclick="moveCollection('${esc(c.id)}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-[#DCE7E1] text-xs font-bold disabled:opacity-35" title="Move Up">↑</button>
-                <button type="button" onclick="moveCollection('${esc(c.id)}', 1)" ${idx === cols.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-[#DCE7E1] text-xs font-bold disabled:opacity-35" title="Move Down">↓</button>
-                <button type="button" onclick="renameCollection('${esc(c.id)}')" class="px-2 py-1 rounded-lg bg-white border border-[#DCE7E1] text-[11px] font-semibold text-[#18241E]">Rename</button>
-                <button type="button" onclick="deleteCollection('${esc(c.id)}')" class="px-2 py-1 rounded-lg bg-white border border-[#DCE7E1] text-[11px] font-semibold text-[#55655C] hover:text-[#18241E]">Remove</button>
-              </div>
-            </div>
-            ${subBadges}
-          </div>
-        `;
-      })
-      .join('');
-  }
-
-  const photoListEl = document.getElementById('mgr-photos-list');
-  if (photoListEl) {
-    if (!photos.length) {
-      photoListEl.innerHTML = '<p class="text-xs text-[#55655C]">No photos added yet. Add a photo above using a file upload or image URL/path.</p>';
-    } else {
-      photoListEl.innerHTML = photos
-        .map((p, idx) => {
-          const locLabel = p.subcategory
-            ? `${getCollectionLabel(p.category)} → ${p.subcategoryLabel || getSubcollectionLabel(p.category, p.subcategory)}`
-            : getCollectionLabel(p.category);
-          return `
-          <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#F5F8F6] border border-[#DCE7E1]">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <img src="${esc(p.src)}" alt="${esc(p.title)}" class="w-11 h-11 rounded-xl object-cover border border-[#DCE7E1] shrink-0 bg-white" />
-              <div class="min-w-0">
-                <p class="font-display font-bold text-xs text-[#18241E] truncate">${esc(p.title)}</p>
-                <p class="text-[11px] text-[#2D6A4F] font-semibold truncate">${esc(locLabel)}</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="togglePhotoFeatured('${esc(p.id)}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                p.featured !== false
-                  ? 'bg-[#2D6A4F] text-white border-[#2D6A4F]'
-                  : 'bg-white text-[#55655C] border-[#DCE7E1]'
-              }">${p.featured !== false ? 'Featured' : 'Standard'}</button>
-              <button type="button" onclick="movePhoto('${esc(p.id)}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-[#DCE7E1] text-xs font-bold disabled:opacity-35" title="Move Earlier">↑</button>
-              <button type="button" onclick="movePhoto('${esc(p.id)}', 1)" ${idx === photos.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-white border border-[#DCE7E1] text-xs font-bold disabled:opacity-35" title="Move Later">↓</button>
-              <button type="button" onclick="deletePhoto('${esc(p.id)}')" class="px-2 py-1 rounded-lg bg-white border border-[#DCE7E1] text-[11px] font-semibold text-[#55655C] hover:text-[#18241E]">Delete</button>
-            </div>
-          </div>
-        `;
-        })
-        .join('');
-    }
-  }
-}
-
-function handleAddCollection(e) {
-  e.preventDefault();
-  const titleInput = document.getElementById('mgr-new-col-title');
-  const subInput = document.getElementById('mgr-new-col-sub');
-  const subfoldersInput = document.getElementById('mgr-new-col-subfolders');
-  const title = ((titleInput && titleInput.value) || '').trim();
-  if (!title) return;
-
-  const baseId = slugifyCategory(title);
-  let id = baseId;
-  let n = 2;
-  while (STUDIO_STATE.collections.some((c) => c.id === id)) {
-    id = `${baseId}-${n++}`;
-  }
-
-  const rawSubs = ((subfoldersInput && subfoldersInput.value) || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  const subcollections = rawSubs.map((sName, sIdx) => ({
-    id: slugifyCategory(sName),
-    folderName: slugifyCategory(sName),
-    title: humanizeFolderTitle(sName),
-    order: sIdx
-  }));
-
-  STUDIO_STATE.collections.push({
-    id,
-    folderName: id,
-    title,
-    subtitle: (subInput && subInput.value.trim()) || 'Open collection & subfolders →',
-    slotLabel: `Empty Photo Slot — ${id}`,
-    featured: true,
-    manual: true,
-    subcollections,
-    order: STUDIO_STATE.collections.length
-  });
-
-  if (titleInput) titleInput.value = '';
-  if (subInput) subInput.value = '';
-  if (subfoldersInput) subfoldersInput.value = '';
-  saveStudioData(true);
-}
-
-function handleAddSubcollection(e) {
-  e.preventDefault();
-  const parentEl = document.getElementById('mgr-subcol-parent');
-  const nameEl = document.getElementById('mgr-subcol-name');
-  const colId = parentEl && parentEl.value;
-  const rawName = (nameEl && nameEl.value || '').trim();
-  if (!colId || !rawName) return;
-
-  const col = STUDIO_STATE.collections.find((c) => c.id === colId);
-  if (!col) return;
-  col.manual = true;
-  ensureSubcollectionForFolder(col, slugifyCategory(rawName), rawName);
-
-  if (nameEl) nameEl.value = '';
-  saveStudioData(true);
-}
-
-function deleteSubcollection(collectionId, subId) {
-  const col = STUDIO_STATE.collections.find((c) => c.id === collectionId);
-  if (!col || !Array.isArray(col.subcollections)) return;
-  col.subcollections = col.subcollections.filter((s) => s.id !== subId);
-  STUDIO_STATE.photos.forEach((p) => {
-    if (p.category === collectionId && p.subcategory === subId) {
-      p.subcategory = '';
-      p.subcategoryLabel = '';
-    }
-  });
-  if (STUDIO_STATE.activeCollectionId === collectionId && STUDIO_STATE.activeSubcategoryId === subId) {
-    STUDIO_STATE.activeSubcategoryId = 'all';
-  }
-  saveStudioData(true);
-}
-
-function toggleCollectionFeatured(id) {
-  const col = STUDIO_STATE.collections.find((c) => c.id === id);
-  if (!col) return;
-  col.featured = col.featured === false ? true : false;
-  saveStudioData(true);
-}
-
-function moveCollection(id, delta) {
-  normalizeOrders();
-  const idx = STUDIO_STATE.collections.findIndex((c) => c.id === id);
-  const targetIdx = idx + delta;
-  if (idx < 0 || targetIdx < 0 || targetIdx >= STUDIO_STATE.collections.length) return;
-  const temp = STUDIO_STATE.collections[idx].order;
-  STUDIO_STATE.collections[idx].order = STUDIO_STATE.collections[targetIdx].order;
-  STUDIO_STATE.collections[targetIdx].order = temp;
-  saveStudioData(true);
-}
-
-function renameCollection(id) {
-  const col = STUDIO_STATE.collections.find((c) => c.id === id);
-  if (!col) return;
-  const nextTitle = prompt('New collection name:', col.title);
-  if (!nextTitle || !nextTitle.trim()) return;
-  col.title = nextTitle.trim();
-  STUDIO_STATE.photos.forEach((p) => {
-    if (p.category === id) p.categoryLabel = col.title;
-  });
-  saveStudioData(true);
-}
-
-function deleteCollection(id) {
-  if (STUDIO_STATE.collections.length <= 1) {
-    alert('Keep at least one collection in your studio.');
-    return;
-  }
-  STUDIO_STATE.collections = STUDIO_STATE.collections.filter((c) => c.id !== id);
-  const fallbackId = STUDIO_STATE.collections[0].id;
-  const fallbackTitle = STUDIO_STATE.collections[0].title;
-  STUDIO_STATE.photos.forEach((p) => {
-    if (p.category === id) {
-      p.category = fallbackId;
-      p.categoryLabel = fallbackTitle;
-      p.subcategory = '';
-      p.subcategoryLabel = '';
-    }
-  });
-  if (STUDIO_STATE.activeCollectionId === id) {
-    backToAllCollections();
-  }
-  if (STUDIO_STATE.filter === id) STUDIO_STATE.filter = 'all';
-  saveStudioData(true);
-}
-
-function handleAddPhoto(e) {
-  e.preventDefault();
-  const titleEl = document.getElementById('mgr-photo-title');
-  const colEl = document.getElementById('mgr-photo-collection');
-  const subEl = document.getElementById('mgr-photo-subcollection');
-  const urlEl = document.getElementById('mgr-photo-url');
-  const fileEl = document.getElementById('mgr-photo-file');
-  const featEl = document.getElementById('mgr-photo-featured');
-
-  const category = colEl ? colEl.value : (STUDIO_STATE.collections[0] && STUDIO_STATE.collections[0].id) || 'landscape';
-  const categoryLabel = getCollectionLabel(category);
-  const subcategory = (subEl && subEl.value) || '';
-  const subcategoryLabel = subcategory ? getSubcollectionLabel(category, subcategory) : '';
-  const title = (titleEl && titleEl.value.trim()) || 'Studio Frame';
-  const featured = featEl ? featEl.checked : true;
-  const manualSrc = urlEl ? urlEl.value.trim() : '';
-  const file = fileEl && fileEl.files && fileEl.files[0];
-
-  const commitPhoto = (srcVal) => {
-    if (!srcVal) {
-      alert('Please choose an image file or enter an image URL/path.');
-      return;
-    }
-    const newPhoto = {
-      id: `photo-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      title,
-      category,
-      categoryLabel,
-      subcategory,
-      subcategoryLabel,
-      src: srcVal,
-      featured,
-      order: STUDIO_STATE.photos.length
-    };
-    STUDIO_STATE.photos.push(newPhoto);
-    if (titleEl) titleEl.value = '';
-    if (urlEl) urlEl.value = '';
-    if (fileEl) fileEl.value = '';
-    try {
-      saveStudioData(true);
-    } catch (err) {
-      renderAllDynamicViews();
-    }
-  };
-
-  if (file) {
-    const reader = new FileReader();
-    reader.onload = () => commitPhoto(String(reader.result || ''));
-    reader.readAsDataURL(file);
-  } else {
-    commitPhoto(manualSrc);
-  }
-}
-
-function togglePhotoFeatured(id) {
-  const p = STUDIO_STATE.photos.find((item) => item.id === id);
-  if (!p) return;
-  p.featured = p.featured === false ? true : false;
-  saveStudioData(true);
-}
-
-function movePhoto(id, delta) {
-  normalizeOrders();
-  const idx = STUDIO_STATE.photos.findIndex((item) => item.id === id);
-  const targetIdx = idx + delta;
-  if (idx < 0 || targetIdx < 0 || targetIdx >= STUDIO_STATE.photos.length) return;
-  const temp = STUDIO_STATE.photos[idx].order;
-  STUDIO_STATE.photos[idx].order = STUDIO_STATE.photos[targetIdx].order;
-  STUDIO_STATE.photos[targetIdx].order = temp;
-  saveStudioData(true);
-}
-
-function deletePhoto(id) {
-  STUDIO_STATE.photos = STUDIO_STATE.photos.filter((item) => item.id !== id);
-  STUDIO_STATE.heroIds = STUDIO_STATE.heroIds.filter((hid) => hid !== id);
-  saveStudioData(true);
-}
-
-function exportStudioJSON() {
-  const payload = {
-    collections: getCollections(),
-    photos: getPhotos()
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'ktagged-studio-config.json';
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function importStudioJSON(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(String(reader.result || '{}'));
-      if (Array.isArray(parsed.collections) && parsed.collections.length) {
-        STUDIO_STATE.collections = parsed.collections.map((c, idx) => ({
-          id: c.id || slugifyCategory(c.title),
-          folderName: c.folderName || c.id || slugifyCategory(c.title),
-          title: c.title || humanizeFolderTitle(c.id),
-          subtitle: c.subtitle || 'Open collection & subfolders →',
-          slotLabel: c.slotLabel || `Empty Photo Slot — ${c.id || slugifyCategory(c.title)}`,
-          featured: c.featured !== false,
-          subcollections: Array.isArray(c.subcollections) ? c.subcollections : [],
-          order: typeof c.order === 'number' ? c.order : idx
-        }));
-      }
-      if (Array.isArray(parsed.photos)) {
-        STUDIO_STATE.photos = parsed.photos.map((p, idx) => ({
-          id: p.id || `photo-${idx}-${Date.now()}`,
-          title: p.title || `Frame ${idx + 1}`,
-          category: p.category || 'landscape',
-          categoryLabel: p.categoryLabel || '',
-          subcategory: p.subcategory || '',
-          subcategoryLabel: p.subcategoryLabel || '',
-          src: p.src || '',
-          featured: p.featured !== false,
-          order: typeof p.order === 'number' ? p.order : idx
-        }));
-      }
-      saveStudioData(true);
-    } catch (err) {
-      alert('Invalid JSON file.');
-    }
-  };
-  reader.readAsText(file);
-  event.target.value = '';
 }
 
 let lightboxIndex = 0;
 function showLightbox() {
-  const p = STUDIO_STATE.visible[lightboxIndex];
+  const list = (STUDIO_STATE.visible && STUDIO_STATE.visible.length)
+    ? STUDIO_STATE.visible
+    : [...(STUDIO_STATE.scrollerFolderPhotos || []), ...getPhotos()];
+  const p = list[lightboxIndex];
   if (!p) return;
   document.getElementById('lightbox-img').src = p.src;
   document.getElementById('lightbox-title').textContent = p.title;
@@ -1912,7 +1066,10 @@ function closeLightbox() {
 }
 function navigateLightbox(step, e) {
   if (e) e.stopPropagation();
-  const n = STUDIO_STATE.visible.length;
+  const list = (STUDIO_STATE.visible && STUDIO_STATE.visible.length)
+    ? STUDIO_STATE.visible
+    : [...(STUDIO_STATE.scrollerFolderPhotos || []), ...getPhotos()];
+  const n = list.length;
   if (!n) return;
   lightboxIndex = (lightboxIndex + step + n) % n;
   showLightbox();
@@ -1920,7 +1077,6 @@ function navigateLightbox(step, e) {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeLightbox();
-    toggleStudioManager(false);
   }
   if (e.key === 'ArrowLeft') navigateLightbox(-1);
   if (e.key === 'ArrowRight') navigateLightbox(1);

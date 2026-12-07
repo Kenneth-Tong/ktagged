@@ -36,7 +36,7 @@
 <body class="bg-white text-forest antialiased selection:bg-forest-accent selection:text-white">
   <div id="scroll-progress-bar" class="fixed top-0 left-0 h-[3px] bg-forest-accent z-50 transition-all duration-75" style="width: 0%"></div>
 
-  <!-- 1. HEADER (Pale Sage #F5F8F6) -->
+  <!-- 1. HEADER -->
   <header id="main-header" class="sticky top-0 z-40 bg-sage/95 backdrop-blur-md border-b border-sage-border transition-all duration-300">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16 sm:h-20">
@@ -92,7 +92,7 @@
 
   <main>
     <section id="page-home" class="page-section active">
-      <!-- 2. HERO SECTION (Pale Sage #F5F8F6) -->
+      <!-- 2. HERO SECTION -->
       <div class="bg-sage border-b border-sage-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 sm:pb-20">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
@@ -118,9 +118,7 @@
 
             <div class="lg:col-span-6 reveal-scale">
               <div class="grid grid-cols-12 gap-4 items-center">
-                <!-- Empty Hero Photo Slot 01 -->
                 <div data-hero-slot="hero-1" class="col-span-7 relative rounded-3xl overflow-hidden border border-sage-border h-[360px] sm:h-[420px] parallax-el skeleton" data-speed="-0.02"></div>
-                <!-- Empty Hero Photo Slot 02 -->
                 <div data-hero-slot="hero-2" class="col-span-5 relative rounded-3xl overflow-hidden border border-sage-border h-[280px] sm:h-[320px] parallax-el skeleton" data-speed="0.02"></div>
               </div>
             </div>
@@ -128,7 +126,7 @@
         </div>
       </div>
 
-      <!-- 3. CONTINUOUS ARCHIVE (Deep Forest #18241E — Swapped into position right below Hero) -->
+      <!-- 3. CONTINUOUS ARCHIVE -->
       <div id="scroll-ribbon-section" class="py-12 sm:py-16 bg-forest text-white overflow-hidden border-b border-white/10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 flex items-center justify-between">
           <div>
@@ -143,7 +141,7 @@
         <div id="horizontal-scroll-track" class="flex gap-5 px-6 will-change-transform"></div>
       </div>
 
-      <!-- 4. SIDE-SCROLL COLLECTIONS (Pure White #FFFFFF — Swapped into position below Continuous Archive) -->
+      <!-- 4. SIDE-SCROLL COLLECTIONS -->
       <div id="featured-albums-strip" class="bg-white py-14 sm:py-20 border-b border-sage-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 reveal-up">
@@ -176,7 +174,7 @@
         </div>
       </div>
 
-      <!-- 5. BOOKING PACKAGES LEADING TO BOOKING TAB (Pale Sage #F5F8F6) -->
+      <!-- 5. BOOKING PACKAGES -->
       <div class="bg-sage py-16 sm:py-20">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 reveal-up">
@@ -194,7 +192,6 @@
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-            <!-- Package 1 -->
             <div class="p-7 sm:p-8 rounded-3xl bg-white border border-sage-border shadow-xs flex flex-col justify-between reveal-up">
               <div>
                 <span class="inline-block px-3 py-1 rounded-full bg-sage-tint text-forest-accent text-[10px] font-bold uppercase tracking-[0.14em]">
@@ -213,12 +210,11 @@
                   <li>✓ 5 high-resolution retouched edits</li>
                 </ul>
               </div>
-              <button onclick="selectPackageAndBook('Headshots & Editorial')" class="mt-8 w-full py-3.5 rounded-full bg-white hover:bg-forest hover:text-white text-forest font-display font-bold text-xs sm:text-sm border border-sage-border transition-colors">
+              <button onclick="selectPackageAndBook('Headshots ($30 / 30m)')" class="mt-8 w-full py-3.5 rounded-full bg-white hover:bg-forest hover:text-white text-forest font-display font-bold text-xs sm:text-sm border border-sage-border transition-colors">
                 Select Individual
               </button>
             </div>
 
-            <!-- Package 2 (Featured Dark Card) -->
             <div class="p-7 sm:p-8 rounded-3xl bg-forest text-white border border-forest shadow-xl flex flex-col justify-between reveal-up">
               <div>
                 <span class="inline-block px-3 py-1 rounded-full bg-white/10 text-white text-[10px] font-bold uppercase tracking-[0.14em]">
@@ -237,12 +233,11 @@
                   <li>✓ 12 high-resolution retouched edits</li>
                 </ul>
               </div>
-              <button onclick="selectPackageAndBook('Portraits & Graduation')" class="mt-8 w-full py-3.5 rounded-full bg-[#7FA489] hover:bg-forest-accent text-forest font-display font-bold text-xs sm:text-sm transition-colors">
+              <button onclick="selectPackageAndBook('Graduation ($125 / 1h)')" class="mt-8 w-full py-3.5 rounded-full bg-[#7FA489] hover:bg-forest-accent text-forest font-display font-bold text-xs sm:text-sm transition-colors">
                 Select Group Session
               </button>
             </div>
 
-            <!-- Package 3 -->
             <div class="p-7 sm:p-8 rounded-3xl bg-white border border-sage-border shadow-xs flex flex-col justify-between reveal-up">
               <div>
                 <span class="inline-block px-3 py-1 rounded-full bg-sage-tint text-forest-accent text-[10px] font-bold uppercase tracking-[0.14em]">
@@ -261,7 +256,7 @@
                   <li>✓ 48-hour priority highlight delivery</li>
                 </ul>
               </div>
-              <button onclick="selectPackageAndBook('Events & Athletics')" class="mt-8 w-full py-3.5 rounded-full bg-white hover:bg-forest hover:text-white text-forest font-display font-bold text-xs sm:text-sm border border-sage-border transition-colors">
+              <button onclick="selectPackageAndBook('Events ($100 / hr)')" class="mt-8 w-full py-3.5 rounded-full bg-white hover:bg-forest hover:text-white text-forest font-display font-bold text-xs sm:text-sm border border-sage-border transition-colors">
                 Select Event Coverage
               </button>
             </div>
@@ -270,78 +265,91 @@
       </div>
     </section>
 
+    <!-- SELECTED WORK SECTION (Compact, balanced header without empty space) -->
     <section id="page-work" class="page-section bg-white">
       <div class="bg-sage border-b border-sage-border">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 sm:pt-14">
-          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-sage-border">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-[0.2em] text-forest-accent">Curated Portfolio</span>
-              <h1 id="active-album-title" class="font-display font-extrabold text-3xl sm:text-5xl text-forest mt-2">Collections</h1>
-              <p id="active-album-desc" class="text-sm sm:text-base text-forest-muted mt-2 max-w-2xl">
-                Select a collection like Landscape to view its photos, or switch to the Photos tab to browse all photos directly.
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-7 sm:pt-11 sm:pb-9 space-y-5">
+          <div class="rounded-3xl bg-white border border-sage-border p-5 sm:p-7 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="space-y-1.5 max-w-2xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sage-tint border border-sage-border text-forest-accent text-[10px] font-bold uppercase tracking-[0.16em]">
+                <span>Curated Portfolio</span>
+                <span>•</span>
+                <span>Philadelphia Archive</span>
+              </div>
+              <h1 id="active-album-title" class="font-display font-extrabold text-3xl sm:text-4xl text-forest tracking-tight">
+                Collections
+              </h1>
+              <p id="active-album-desc" class="text-xs sm:text-sm text-forest-muted leading-relaxed">
+                Choose a collection to explore its photos and subfolders, or browse all photos across your archive.
               </p>
             </div>
 
-          </div>
-          <div class="pt-6 space-y-4">
-            <div id="collection-back-bar" class="hidden flex-wrap items-center justify-between gap-3 pb-1">
-              <div class="flex flex-wrap items-center gap-2.5">
-                <button type="button" onclick="backToAllCollections()"
-                  class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-sage-tint border border-sage-border text-forest font-display font-bold text-xs sm:text-sm shadow-2xs transition-colors">
-                  <span>← Back to All Collections</span>
-                </button>
-                <button type="button" onclick="setWorkViewMode('photos')"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-sage-tint hover:bg-white border border-sage-border text-forest-accent font-display font-semibold text-xs sm:text-sm transition-colors">
-                  <span>View All Photos</span>
-                </button>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div class="px-4 py-2.5 rounded-2xl bg-sage border border-sage-border text-left">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-forest-muted">Structure</span>
+                <span class="font-display font-bold text-xs sm:text-sm text-forest">Folder &amp; Subfolder Sync</span>
               </div>
-              <span id="collection-breadcrumb-path" class="text-xs font-mono text-forest-muted"></span>
-            </div>
-
-            <div id="work-mode-switcher" class="inline-flex p-1 rounded-full bg-white border border-sage-border shadow-2xs" role="tablist" aria-label="View Mode">
-              <button type="button" id="view-mode-collections-btn" onclick="setWorkViewMode('collections')"
-                class="px-5 py-2 rounded-full text-xs sm:text-sm font-display font-bold bg-forest text-white transition-all">
-                Collections
-              </button>
-              <button type="button" id="view-mode-photos-btn" onclick="setWorkViewMode('photos')"
-                class="px-5 py-2 rounded-full text-xs sm:text-sm font-display font-medium text-forest-muted hover:text-forest transition-all">
-                Photos
+              <button type="button" onclick="switchPage('booking')"
+                class="px-5 py-3 rounded-full bg-forest hover:bg-forest-accent text-white font-display font-bold text-xs transition-colors">
+                Book Similar Shoot
               </button>
             </div>
-
-            <div id="subcollection-tabs" class="hidden flex-wrap items-center gap-2.5"></div>
-            <div id="album-tabs" class="flex flex-wrap items-center gap-2.5"></div>
           </div>
+
+          <div id="collection-back-bar" class="hidden flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="backToAllCollections()"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-sage-tint border border-sage-border text-forest font-display font-bold text-xs transition-colors">
+                <span>← Back to All Collections</span>
+              </button>
+              <button type="button" onclick="setWorkViewMode('photos')"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-sage-tint hover:bg-white border border-sage-border text-forest-accent font-display font-semibold text-xs transition-colors">
+                <span>View All Photos</span>
+              </button>
+            </div>
+            <span id="collection-breadcrumb-path" class="text-xs font-mono text-forest-muted"></span>
+          </div>
+
+          <div id="work-mode-switcher" class="hidden inline-flex p-1 rounded-full bg-white border border-sage-border shadow-2xs" role="tablist" aria-label="View Mode">
+            <button type="button" id="view-mode-collections-btn" onclick="setWorkViewMode('collections')"
+              class="px-5 py-2 rounded-full text-xs sm:text-sm font-display font-bold bg-forest text-white transition-all">
+              Collections
+            </button>
+            <button type="button" id="view-mode-photos-btn" onclick="setWorkViewMode('photos')"
+              class="px-5 py-2 rounded-full text-xs sm:text-sm font-display font-medium text-forest-muted hover:text-forest transition-all">
+              Photos
+            </button>
+          </div>
+
+          <div id="subcollection-tabs" class="hidden flex-wrap items-center gap-2.5"></div>
+          <div id="album-tabs" class="hidden flex-wrap items-center gap-2.5"></div>
         </div>
       </div>
 
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-20">
         <div id="collections-overview-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8"></div>
         <div id="gallery-masonry" class="masonry-grid"></div>
       </div>
     </section>
 
+    <!-- BOOKING SECTION -->
     <section id="page-booking" class="page-section bg-white">
       <div class="bg-sage border-b border-sage-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 sm:pt-14">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div class="max-w-3xl">
-              <span class="text-xs font-bold uppercase tracking-[0.2em] text-forest-accent">Reserve a Date</span>
-              <h1 class="font-display font-extrabold text-3xl sm:text-5xl text-forest mt-2">
-                Session Workflow &amp; Inquiry Form
-              </h1>
-              <p class="text-sm sm:text-base text-forest-muted mt-3 leading-relaxed">
-                Submit your preferred date, session category, and Philadelphia location below. You’ll receive a unique studio reference ID immediately.
-              </p>
-            </div>
-
+          <div class="max-w-3xl">
+            <span class="text-xs font-bold uppercase tracking-[0.2em] text-forest-accent">Reserve a Date</span>
+            <h1 class="font-display font-extrabold text-3xl sm:text-5xl text-forest mt-2">
+              Session Workflow &amp; Inquiry Form
+            </h1>
+            <p class="text-sm sm:text-base text-forest-muted mt-3 leading-relaxed">
+              Submit your preferred date, session category, and Philadelphia location below. You’ll receive a unique studio reference ID immediately.
+            </p>
           </div>
         </div>
       </div>
 
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 pb-14">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          <!-- LEFT COLUMN: How Booking Works + Condensed Pricing -->
           <div class="lg:col-span-5 space-y-5">
             <div class="p-5 sm:p-6 rounded-3xl bg-sage border border-sage-border space-y-3.5">
               <h2 class="font-display font-extrabold text-lg text-forest">How Booking Works</h2>
@@ -444,7 +452,6 @@
             </div>
           </div>
 
-          <!-- RIGHT COLUMN: Inquiry Form + Detached Common Questions -->
           <div class="lg:col-span-7 space-y-5">
             <div class="p-5 sm:p-7 rounded-3xl bg-white border border-sage-border shadow-xs">
               <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="space-y-3.5">
@@ -510,9 +517,9 @@
 
               <div id="booking-confirmation" class="hidden space-y-4">
                 <div class="p-4 rounded-2xl bg-sage-tint border border-sage-border">
-                  <span class="text-[10px] font-bold uppercase tracking-widest text-forest-accent">Inquiry Sent</span>
+                  <span class="text-[10px] font-bold uppercase tracking-widest text-forest-accent">Inquiry Logged</span>
                   <h3 class="font-display font-extrabold text-xl text-forest mt-0.5">Reference ID: <span id="receipt-id" class="font-mono text-forest-accent"></span></h3>
-                  <p id="receipt-backend-status" class="text-xs text-forest-muted mt-1">Delivered to <span class="font-mono font-semibold text-forest">ktong2233@gmail.com</span>.</p>
+                  <p id="receipt-backend-status" class="text-xs text-forest-muted mt-1">Recipient: <span class="font-mono font-semibold text-forest">ktong2233@gmail.com</span>.</p>
                 </div>
 
                 <div class="p-4 rounded-2xl bg-sage border border-sage-border space-y-1.5 text-xs">
@@ -529,7 +536,6 @@
               </div>
             </div>
 
-            <!-- Detached Common Questions Card -->
             <div id="common-questions-box" class="p-5 sm:p-6 rounded-3xl bg-white border border-sage-border shadow-xs space-y-2.5">
               <h3 class="font-display font-extrabold text-base text-forest">Common Questions</h3>
               <div class="border-b border-sage-border pb-2.5">
@@ -581,7 +587,7 @@
     </div>
   </footer>
 
-  <!-- FULL-SCREEN LIGHTBOX VIEWER -->
+  <!-- LIGHTBOX -->
   <div id="lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-8 bg-forest/95 backdrop-blur-md" onclick="closeLightbox(event)">
     <button onclick="closeLightbox()" class="absolute top-5 right-5 z-20 p-3 rounded-full bg-white/10 hover:bg-forest-accent text-white transition-colors" aria-label="Close Lightbox">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -614,7 +620,7 @@
     </div>
   </div>
 
-<!-- DRAWER: SUBMITTED INQUIRIES LOG -->
+  <!-- INQUIRIES DRAWER -->
   <div id="inquiries-drawer" class="fixed inset-0 z-50 hidden justify-end bg-forest/60 backdrop-blur-xs">
     <div class="bg-white w-full max-w-md h-full shadow-2xl p-6 sm:p-8 flex flex-col justify-between overflow-y-auto">
       <div>
@@ -629,7 +635,6 @@
             </svg>
           </button>
         </div>
-
         <div id="inquiries-list" class="mt-6 space-y-4"></div>
       </div>
 
@@ -637,92 +642,6 @@
         <button onclick="toggleInquiriesDrawer(false)" class="w-full py-3.5 rounded-full bg-forest text-white font-display font-bold text-sm">
           Close Log
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- STUDIO MANAGER MODAL (Dynamic Collections, Photos, Order & Featured Controls) -->
-  <div id="studio-manager-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-forest/70 backdrop-blur-xs">
-    <div class="bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl border border-sage-border shadow-2xl p-6 sm:p-8 space-y-8">
-      <div class="flex items-start justify-between gap-4 pb-4 border-b border-sage-border">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-forest-accent">Dynamic Studio Controls</span>
-          <h3 class="font-display font-extrabold text-2xl text-forest mt-0.5">Photos &amp; Collections Manager</h3>
-          <p class="text-xs text-forest-muted mt-1">Add photos or collections, toggle which ones are featured, change display order, and export/import JSON.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="exportStudioJSON()" class="px-3.5 py-2 rounded-full bg-sage hover:bg-sage-tint border border-sage-border text-xs font-bold text-forest">Export JSON</button>
-          <label class="px-3.5 py-2 rounded-full bg-sage hover:bg-sage-tint border border-sage-border text-xs font-bold text-forest cursor-pointer">
-            Import JSON
-            <input type="file" accept=".json,application/json" onchange="importStudioJSON(event)" class="hidden" />
-          </label>
-          <button type="button" onclick="toggleStudioManager(false)" class="p-2 rounded-full text-forest-muted hover:text-forest hover:bg-sage-tint" aria-label="Close Studio Manager">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <!-- Collections Column -->
-        <div class="space-y-4">
-          <h4 class="font-display font-bold text-base text-forest">1. Collections (Order &amp; Featured)</h4>
-          <div class="p-4 rounded-2xl bg-sage-tint border border-sage-border space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-forest-accent">Folder Auto-Detect</span>
-              <button type="button" onclick="scanCollectionFolders()" class="px-2.5 py-1 rounded-full bg-white hover:bg-sage border border-sage-border text-[11px] font-bold text-forest">
-                Scan Subfolders
-              </button>
-            </div>
-            <p class="text-[11px] text-forest-muted leading-relaxed">
-              Pick a collection folder from your computer (such as <code class="font-mono text-forest">landscape</code>) to automatically create the collection and load all images inside it:
-            </p>
-            <label class="w-full py-2 px-3 rounded-xl bg-white hover:bg-sage border border-sage-border text-xs font-bold text-forest flex items-center justify-center cursor-pointer transition-colors">
-              <span>Select Folder to Import Collection</span>
-              <input type="file" id="mgr-folder-picker" webkitdirectory directory multiple accept="image/*" onchange="handleFolderUpload(event)" class="hidden" />
-            </label>
-          </div>
-
-          <form onsubmit="handleAddCollection(event)" class="p-4 rounded-2xl bg-sage border border-sage-border space-y-3">
-            <input type="text" id="mgr-new-col-title" required placeholder="New collection name (e.g., Seniors & Prom)"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-sage-border bg-white text-xs text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent" />
-            <input type="text" id="mgr-new-col-sub" placeholder="Card subtitle (default: Open collection photos →)"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-sage-border bg-white text-xs text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent" />
-            <input type="text" id="mgr-new-col-subfolders" placeholder="Optional subfolders (comma-separated, e.g., linkedin-headshots, instagram, studio)"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-sage-border bg-white text-xs text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent" />
-            <button type="submit" class="w-full py-2.5 rounded-full bg-forest hover:bg-forest-accent text-white font-display font-bold text-xs transition-colors">
-              + Add Collection
-            </button>
-          </form>
-
-          <form onsubmit="handleAddSubcollection(event)" class="p-4 rounded-2xl bg-sage-tint border border-sage-border space-y-2.5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-forest-accent">Sub-Collections (Subfolders)</span>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <select id="mgr-subcol-parent" required
-                class="w-full px-3 py-2 rounded-xl border border-sage-border bg-white text-xs text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent"></select>
-              <input type="text" id="mgr-subcol-name" required placeholder="Subfolder name (e.g., LinkedIn Headshots)"
-                class="w-full px-3 py-2 rounded-xl border border-sage-border bg-white text-xs text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent" />
-            </div>
-            <button type="submit" class="w-full py-2 rounded-full bg-white hover:bg-sage border border-sage-border text-forest font-display font-bold text-xs transition-colors">
-              + Add Subfolder to Collection
-            </button>
-          </form>
-          <div id="mgr-collections-list" class="space-y-2.5"></div>
-        </div>
-
-        <!-- Photos Column -->
-        <div class="space-y-4">
-          <h4 class="font-display font-bold text-base text-forest">2. Photos (Order &amp; Featured)</h4>
-
-                    <div class="p-3.5 rounded-2xl bg-sage border border-sage-border flex flex-wrap items-center justify-between gap-2">
-            <label for="mgr-scroller-source" class="text-xs font-bold text-forest">Scroller Photo Source:</label>
-            <select id="mgr-scroller-source" onchange="setScrollerSourceFilter(this.value)"
-              class="px-3 py-1.5 rounded-xl border border-sage-border bg-white text-xs text-forest focus:outline-none focus:ring-2 focus:ring-forest-accent"></select>
-          </div>
-
-          <div id="mgr-photos-list" class="space-y-2.5"></div>
-        </div>
       </div>
     </div>
   </div>
