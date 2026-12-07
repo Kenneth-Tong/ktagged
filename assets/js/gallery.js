@@ -1377,7 +1377,7 @@ function renderRibbon() {
   const track = document.getElementById('horizontal-scroll-track');
   if (!track) return;
   const photos = getScrollerSourcePhotos();
-  const CARD = 'ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[308px] rounded-3xl overflow-hidden bg-[#EBF2EE]';
+  const CARD = 'ribbon-frame shrink-0 w-[22rem] sm:w-[28rem] lg:w-[34rem] h-[308px] rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] flex flex-col';
 
   // Nothing yet: plain quiet placeholders (no labels), replaced as soon as photos are found.
   if (!photos.length) {
@@ -1396,11 +1396,17 @@ function renderRibbon() {
   for (let r = 0; r < repeats; r++) {
     orderedPhotos.forEach((p) => {
       const priority = cardIndex++ < 3 ? 'fetchpriority="high"' : '';
+      const fileTitle = p.title || formatTitleFromFilename(p.src);
       cards.push(`
       <div class="${CARD} cursor-pointer" onclick="openLightboxById('${esc(p.id)}')">
-        <img src="${esc(thumbSrc(p.src))}" alt="${esc(p.title)}" data-orig-src="${esc(p.src)}" decoding="async" ${priority} draggable="false"
-          onload="this.classList.add('is-loaded')" onerror="thumbError(this)"
-          class="fade-img block w-full h-full object-cover select-none" />
+        <div class="relative flex-1 min-h-0 w-full overflow-hidden bg-[#EBF2EE]">
+          <img src="${esc(thumbSrc(p.src))}" alt="${esc(fileTitle)}" data-orig-src="${esc(p.src)}" decoding="async" ${priority} draggable="false"
+            onload="this.classList.add('is-loaded')" onerror="thumbError(this)"
+            class="fade-img block w-full h-full object-cover select-none" />
+        </div>
+        <div class="px-4 py-2.5 bg-white border-t border-[#DCE7E1] shrink-0">
+          <p class="font-display font-bold text-xs sm:text-sm text-[#18241E] truncate">${esc(fileTitle)}</p>
+        </div>
       </div>`);
     });
   }
