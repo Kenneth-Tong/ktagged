@@ -1,15 +1,26 @@
 function startContinuousScrollEngine() {
+  const getTrack = () => document.getElementById('horizontal-scroll-track');
+
+  function ensureLoop(track) {
+    if (!track) return;
+    if (track.dataset.loopReady !== 'true' && track.children.length > 0) {
+      track.innerHTML += track.innerHTML;
+      track.dataset.loopReady = 'true';
+    }
+  }
+
+  let currentX = 0;
+  let targetX = 0;
+  let lastScrollY = window.scrollY;
   let ticking = false;
-  let lastY = window.scrollY || window.pageYOffset || 0;
-  let trackOffset = 0;
+  let rafId = null;
 
-  function updateScrollEffects() {
-    const scrollY = window.scrollY || window.pageYOffset || 0;
-    const deltaY = scrollY - lastY;
-    lastY = scrollY;
-
+  function updateChromeAndParallax() {
+    const scrollY = window.scrollY;
     const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = docHeight > 0 ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100)) : 0;
+    const progress = docHeight > 0
+      ? Math.min(100, Math.max(0, (scrollY / docHeight) * 100))
+      : 0;
 
     const progressBar = document.getElementById('scroll-progress-bar');
     if (progressBar) {
@@ -18,63 +29,71 @@ function startContinuousScrollEngine() {
 
     const header = document.getElementById('main-header');
     if (header) {
-      if (scrollY > 14) {
-        header.classList.add('shadow-xs');
-      } else {
-        header.classList.remove('shadow-xs');
-      }
+      header.classList.toggle('shadow-xs', scrollY > 14);
+      header.classList.toggle('shadow-sm', scrollY > 14);
     }
 
     const homePage = document.getElementById('page-home');
     const homeActive = !homePage || homePage.classList.contains('active');
     if (homeActive) {
-      const viewportH = window.innerHeight || 800;
-
       document.querySelectorAll('.parallax-el').forEach((el) => {
         const speed = parseFloat(el.getAttribute('data-speed') || '0');
         const yOffset = scrollY * speed;
         el.style.transform = `translate3d(0, ${yOffset.toFixed(1)}px, 0)`;
       });
-
-      const ribbonTrack = document.getElementById('horizontal-scroll-track');
-      if (ribbonTrack) {
-        const halfWidth = ribbonTrack.scrollWidth / 2;
-        if (halfWidth > 0) {
-          // Move dynamically with scroll delta plus section scroll position
-          trackOffset -= deltaY * 0.85;
-          const wrapped = ((trackOffset % halfWidth) + halfWidth) % halfWidth;
-          ribbonTrack.style.transform = `translate3d(${(-wrapped).toFixed(1)}px, 0, 0)`;
-        }
-      }
-
-
     }
 
     ticking = false;
   }
 
-  function onScrollOrWheel(e) {
-    if (e && typeof e.deltaY === 'number' && Math.abs(e.deltaY) > 0) {
-      const ribbonTrack = document.getElementById('horizontal-scroll-track');
-      if (ribbonTrack) {
-        const halfWidth = ribbonTrack.scrollWidth / 2;
-        if (halfWidth > 0) {
-          trackOffset -= e.deltaY * 0.35;
-          const wrapped = ((trackOffset % halfWidth) + halfWidth) % halfWidth;
-          ribbonTrack.style.transform = `translate3d(${(-wrapped).toFixed(1)}px, 0, 0)`;
-        }
-      }
-    }
+  function onScroll() {
+    const nowScrollY = window.scrollY;
+    const deltaY = nowScrollY - lastScrollY;
+    lastScrollY = nowScrollY;
+
+    // Directly shift horizontal target whenever vertical scroll changes
+    targetX -= deltaY * 1.5;
+
     if (!ticking) {
-      window.requestAnimationFrame(updateScrollEffects);
+      window.requestAnimationFrame(updateChromeAndParallax);
       ticking = true;
     }
   }
 
-  window.addEventListener('scroll', onScrollOrWheel, { passive: true });
-  window.addEventListener('wheel', onScrollOrWheel, { passive: true });
-  window.addEventListener('resize', updateScrollEffects, { passive: true });
-  updateScrollEffects();
+  function stepAnimation() {
+    const track = getTrack();
+    if (track) {
+      ensureLoop(track);
+      const halfWidth = track.scrollWidth / 2;
+
+      // Gentle continuous drift + vertical scroll responsiveness
+      targetX -= 0.45;
+
+      if (halfWidth > 0) {
+        while (targetX <= -halfWidth) {
+          targetX += halfWidth;
+          currentX += halfWidth;
+        }
+        while (targetX > 0) {
+          targetX -= halfWidth;
+          currentX -= halfWidth;
+        }
+      }
+
+      currentX += (targetX - currentX) * 0.22;
+      track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
+    }
+
+    rafId = window.requestAnimationFrame(stepAnimation);
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  updateChromeAndParallax();
+
+  if (rafId) {
+    window.cancelAnimationFrame(rafId);
+  }
+  rafId = window.requestAnimationFrame(stepAnimation);
 }
 
 function setupScrollObserver() {
