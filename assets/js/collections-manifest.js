@@ -4,7 +4,8 @@ window.COLLECTIONS_MANIFEST = {
   baseFolder: 'assets/img/collections',
   featuredFolder: 'assets/img/featured',
   githubRepo: 'kenneth-tong/ktagged',
-  githubBranch: 'main',
+  // Branch that GitHub Pages publishes. The site reads its photo list from this branch.
+  githubBranch: 'restore-site',
   featuredFiles: [],
   collections: [
     {

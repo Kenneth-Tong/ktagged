@@ -117,11 +117,15 @@
   function buildItems(paths, dims, rootPrefix) {
     const prefix = `${rootPrefix}/`;
     const items = [];
+    const seenRel = new Set();   // Mac treats Events/events as one folder; GitHub keeps both, so skip duplicates
     (paths || []).forEach((raw) => {
       const p = String(raw || '').replace(/^\.?\/+/, '');
       if (!p.startsWith(prefix) || !isImg(p)) return;
       const segs = p.slice(prefix.length).split('/');
       if (segs.length < 2 || segs.some((s) => s.startsWith('.'))) return;
+      const dupKey = segs.join('/').toLowerCase();
+      if (seenRel.has(dupKey)) return;
+      seenRel.add(dupKey);
       const folders = segs.slice(0, -1);
       const file = segs[segs.length - 1];
       const src = `${rootPrefix}/${segs.map(encodeURIComponent).join('/')}`;

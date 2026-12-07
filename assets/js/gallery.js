@@ -481,7 +481,7 @@ function getSubcollectionLabel(col, subcategoryId) {
 function addFolderPhotoIfMissing(col, src, title, subcategoryId = '', subcategoryLabel = '') {
   if (!src) return;
   const exists = STUDIO_STATE.photos.some(
-    (p) => p.category === col.id && p.src === src && (p.subcategory || '') === (subcategoryId || '')
+    (p) => p.category === col.id && String(p.src).toLowerCase() === String(src).toLowerCase() && (p.subcategory || '') === (subcategoryId || '')
   );
   if (exists) return;
   STUDIO_STATE.photos.push({
