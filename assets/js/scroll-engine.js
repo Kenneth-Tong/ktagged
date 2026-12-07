@@ -66,6 +66,9 @@ function startContinuousScrollEngine() {
       ensureLoop(track);
       const halfWidth = track.scrollWidth / 2;
 
+      // Gentle continuous drift + vertical scroll responsiveness
+      targetX -= 0.45;
+
       if (halfWidth > 0) {
         while (targetX <= -halfWidth) {
           targetX += halfWidth;
