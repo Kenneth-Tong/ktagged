@@ -238,7 +238,8 @@
           <span id="wb-count" class="text-[13px] font-display font-semibold text-[#18241E] tabular-nums"></span>
           <button id="wb-reset" type="button" class="hidden text-[13px] font-display font-semibold text-[#2D6A4F] hover:underline">Clear filters</button>
         </div>
-      </div>`;
+      </div>
+      <div id="wb-subrows" class="hidden px-3 sm:px-4 py-3.5 space-y-3.5 border-t border-[#E6EEE9] bg-[#FAFCFB]"></div>`;
     anchor.parentNode.insertBefore(wrap, anchor);
 
     const sw = document.getElementById('work-mode-switcher');
@@ -319,7 +320,8 @@
   function renderRows(match) {
     const rowsEl = document.getElementById('wb-rows');
     if (!rowsEl) return;
-    const html = [];
+    const html = [];      // top bar: main categories
+    const subHtml = [];   // bar under the breadcrumb: subcategories of the selected category
     const count = (node) => (S.q ? node.all.filter(match).length : node.all.length);
 
     for (let d = 0; d <= S.path.length; d++) {
@@ -332,11 +334,12 @@
       const allActive = d === 0 ? (S.path.length === 0 && S.viewAll) : S.path.length === d;
       const allAttr = d === 0 ? 'data-wb-all="1"' : `data-wb-go="${escH(pathAttr(node.path))}"`;
       const allLabel = d === 0 ? 'All Photos' : `All ${node.title}`;
-      const nested = d > 0;
+      const nested = d > 1;
+      const sublevel = d > 0;
 
-      html.push(`
+      (sublevel ? subHtml : html).push(`
         <div class="${nested ? 'wb-row-in pl-3 ml-1 border-l-2 border-[#2D6A4F]/25' : ''} flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-          <span class="text-[11px] uppercase tracking-[0.14em] font-bold ${nested ? 'text-[#2D6A4F]' : 'text-[#7B8A82]'} sm:w-36 shrink-0 truncate">${escH(label)}</span>
+          <span class="text-[11px] uppercase tracking-[0.14em] font-bold ${sublevel ? 'text-[#2D6A4F]' : 'text-[#7B8A82]'} sm:w-36 shrink-0 truncate">${escH(label)}</span>
           <div class="wb-rail flex items-center gap-2 overflow-x-auto sm:overflow-visible sm:flex-wrap -mx-1 px-1 pb-0.5">
             ${chip(allAttr, allLabel, count(node), allActive, false)}
             ${kids.map((k) => {
@@ -348,6 +351,11 @@
     }
     rowsEl.innerHTML = html.join('');
     rowsEl.classList.toggle('hidden', !html.length);
+    const subEl = document.getElementById('wb-subrows');
+    if (subEl) {
+      subEl.innerHTML = subHtml.join('');
+      subEl.classList.toggle('hidden', !subHtml.length);
+    }
   }
 
   function renderCrumbs() {

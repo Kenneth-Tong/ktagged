@@ -11,7 +11,7 @@ const INQUIRY_STORAGE_KEY = 'ktagged_inquiries_v2';
 
 // Optional instant backup sender (no email activation step): get a free key at
 // https://web3forms.com using ktong2233@gmail.com and paste it between the quotes.
-const WEB3FORMS_KEY = '';
+const WEB3FORMS_KEY = '628e916c-0b30-4095-b4fc-fa7fe031778b';
 
 let LAST_DELIVERY_ERROR = '';
 let LAST_DELIVERY_CONFIRMED = false;
@@ -81,6 +81,7 @@ async function sendViaWeb3Forms(payload) {
         access_key: WEB3FORMS_KEY,
         subject: payload._subject,
         from_name: 'K.Tagged Website',
+        replyto: payload.email,
         name: payload.name,
         email: payload.email,
         message: lines.join('\n')
