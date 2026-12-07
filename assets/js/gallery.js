@@ -213,6 +213,8 @@ let _resolvedGitHubRepo = null;
 let _cachedGitHubTree = null;
 let _treePromise = null;
 let _useLiveListing = false;
+let _treeDone = false;
+const _apiLog = [];
 
 async function _loadImageTree() {
   // Load dims for thumbnails in background/parallel without blocking live tree
@@ -245,10 +247,19 @@ async function _loadImageTree() {
     } catch (e) {}
   }
 
+  // 0b. Index written by the "Update photo index" GitHub Action: always matches the deployed photos
+  const generatedIdx = await dimsPromise;
+  if (!IS_LOCAL_HOST && generatedIdx && generatedIdx.generator && Array.isArray(generatedIdx.files) && generatedIdx.files.length) {
+    _cachedGitHubTree = generatedIdx.files.map((path) => ({ path, type: 'blob' }));
+    window.__IMG_SOURCE = `img-index.json built by GitHub Action at ${generatedIdx.generated} (${generatedIdx.files.length} photos)`;
+    console.info('[ktagged] image list:', window.__IMG_SOURCE);
+    return _cachedGitHubTree;
+  }
+
   // 1. Try candidate GitHub repos via Git Tree API (finds every new subfolder & swapped file immediately)
   const candidates = IS_LOCAL_HOST ? [] : getCandidateGitHubRepos();
   for (const gh of candidates) {
-    for (const br of [gh.branch, 'main', 'master']) {
+    for (const br of [...new Set([gh.branch, 'main', 'master'])]) {
       if (!br) continue;
       try {
         const treeUrl = `https://api.github.com/repos/${gh.repo}/git/trees/${encodeURIComponent(br)}?recursive=1&_cb=${Date.now()}`;
@@ -260,12 +271,17 @@ async function _loadImageTree() {
           if (data && Array.isArray(data.tree) && data.tree.some((n) => n && n.path && n.path.includes('/collections/'))) {
             _resolvedGitHubRepo = { repo: gh.repo, branch: br };
             _cachedGitHubTree = data.tree;
-            console.info(`[ktagged] image list: GitHub repo ${gh.repo} @ ${br} (${data.tree.length} entries)`);
+            window.__IMG_SOURCE = `GitHub API, repo ${gh.repo} @ ${br} (${data.tree.length} entries)`;
+            console.info('[ktagged] image list:', window.__IMG_SOURCE);
             await dimsPromise;
             return _cachedGitHubTree;
           }
+        } else {
+          _apiLog.push(`${gh.repo}@${br}: HTTP ${res.status}`);
         }
-      } catch (e) {}
+      } catch (e) {
+        _apiLog.push(`${gh.repo}@${br}: ${e && e.message ? e.message : 'failed'}`);
+      }
     }
   }
 
@@ -273,18 +289,21 @@ async function _loadImageTree() {
   const idxData = await dimsPromise;
   if (idxData && Array.isArray(idxData.files) && idxData.files.length) {
     _cachedGitHubTree = idxData.files.map((path) => ({ path, type: 'blob' }));
-    console.info(`[ktagged] image list: img-index.json (${idxData.files.length} files) - may be out of date`);
+    window.__IMG_SOURCE = `OLD img-index.json fallback (${idxData.files.length} files) - GitHub API failed: ${_apiLog.join('; ') || 'no answer'}`;
+    console.info('[ktagged] image list:', window.__IMG_SOURCE);
     return _cachedGitHubTree;
   }
 
+  window.__IMG_SOURCE = `NONE - GitHub API failed: ${_apiLog.join('; ') || 'no answer'}`;
   return null;
 }
 
 function fetchGitHubImgTree() {
   if (_useLiveListing) return Promise.resolve(null);
   if (_cachedGitHubTree) return Promise.resolve(_cachedGitHubTree);
+  if (_treeDone) return Promise.resolve(null);
   if (!_treePromise) {
-    _treePromise = _loadImageTree().then((t) => { if (!t) _treePromise = null; return t; });
+    _treePromise = _loadImageTree().then((t) => { _treeDone = true; return t; });
   }
   return _treePromise;
 }
@@ -1181,4 +1200,22 @@ if (window.location.protocol === 'file:') {
     note.addEventListener('click', () => note.remove());
     document.body.appendChild(note);
   });
+}
+
+
+/* Add ?debug to the page address (e.g. kenneth-tong.github.io/ktagged/?debug) to see what the site loaded. */
+if (/[?&]debug\b/.test(window.location.search)) {
+  window.addEventListener('load', () => setTimeout(() => {
+    const dec = (s) => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+    const scroller = (STUDIO_STATE.scrollerFolderPhotos || []).map((p, i) =>
+      `  ${i + 1}. ${dec(String(p.src).split('/scroller/')[1] || p.src)}`);
+    const folders = typeof window.__wbFolders === 'function' ? window.__wbFolders() : {};
+    const box = document.createElement('pre');
+    box.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9999;max-width:480px;max-height:70vh;overflow:auto;margin:0;padding:12px 14px;border-radius:14px;background:#111;color:#9f9;font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;box-shadow:0 6px 20px rgba(0,0,0,.35)';
+    box.textContent = ['Photo list from:', '  ' + (window.__IMG_SOURCE || 'unknown'), '', 'Home scroller order:']
+      .concat(scroller.length ? scroller : ['  (none)'], ['', 'Folders (photo count):'],
+        Object.entries(folders).map(([k, v]) => `  ${k}: ${v}`)).join('\n');
+    box.addEventListener('click', () => box.remove());
+    document.body.appendChild(box);
+  }, 6000));
 }

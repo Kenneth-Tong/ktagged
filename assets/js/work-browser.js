@@ -586,6 +586,11 @@
     render();
   };
   window.refreshWorkIndex = load;
+  window.__wbFolders = function () {
+    const m = {};
+    ((S.root && S.root.all) || []).forEach((it) => { const k = it.folders.join('/'); m[k] = (m[k] || 0) + 1; });
+    return m;
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
   else load();
