@@ -13,7 +13,6 @@ const INQUIRY_STORAGE_KEY = 'ktagged_inquiries_v2';
 // https://web3forms.com using ktong2233@gmail.com and paste it between the quotes.
 const WEB3FORMS_KEY = '';
 
-const SHOW_FAILURE_DETAILS = true;
 let LAST_DELIVERY_ERROR = '';
 let LAST_DELIVERY_CONFIRMED = false;
 
@@ -194,8 +193,14 @@ async function handleBookingSubmit(event) {
 
   LAST_DELIVERY_ERROR = '';
   LAST_DELIVERY_CONFIRMED = false;
-  let sentBackend = await sendViaFormSubmit(payload);
-  if (!sentBackend) { sentBackend = await sendViaWeb3Forms(payload); if (sentBackend) LAST_DELIVERY_CONFIRMED = true; }
+  let sentBackend = false;
+  // Web3Forms (if a key is set) gives a confirmed delivery with no activation email, so try it first.
+  if (WEB3FORMS_KEY) {
+    sentBackend = await sendViaWeb3Forms(payload);
+    if (sentBackend) LAST_DELIVERY_CONFIRMED = true;
+  }
+  if (!sentBackend) sentBackend = await sendViaFormSubmit(payload);
+  if (!LAST_DELIVERY_CONFIRMED && LAST_DELIVERY_ERROR) console.warn('[booking]', LAST_DELIVERY_ERROR);
 
   saveInquiryLocally({ refId, name, email, contact, type, date, location, notes, sentBackend, createdAt: new Date().toISOString() });
   updateInquiryUI();
@@ -232,12 +237,6 @@ async function handleBookingSubmit(event) {
     } else {
       statusNote.append(`Automatic email didn\u2019t complete for ${INQUIRY_EMAIL} (check FormSubmit activation in your inbox). `);
       addMailLink('Click here to email your inquiry directly.');
-    }
-    if (!(sentBackend && LAST_DELIVERY_CONFIRMED) && SHOW_FAILURE_DETAILS && LAST_DELIVERY_ERROR) {
-      const detail = document.createElement('span');
-      detail.className = 'block mt-2 text-[11px] text-forest-muted/80 font-mono break-words';
-      detail.textContent = `Details: ${LAST_DELIVERY_ERROR}`;
-      statusNote.append(detail);
     }
   }
 

@@ -1170,3 +1170,15 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') navigateLightbox(-1);
   if (e.key === 'ArrowRight') navigateLightbox(1);
 });
+
+
+/* Owner-only hint: a page opened straight from disk (file://) can't list folders or send the booking form. */
+if (window.location.protocol === 'file:') {
+  document.addEventListener('DOMContentLoaded', () => {
+    const note = document.createElement('div');
+    note.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;max-width:380px;padding:12px 16px;border-radius:16px;background:#18241E;color:#fff;font:12px/1.5 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer';
+    note.innerHTML = 'Preview from a file: new/moved photos, subfolders and the booking form will not work here. In Terminal, run <b>python3 -m http.server 8000</b> inside this folder, then open <b>http://localhost:8000</b>. (Click to dismiss)';
+    note.addEventListener('click', () => note.remove());
+    document.body.appendChild(note);
+  });
+}
