@@ -165,6 +165,9 @@ function buildAssetSrc(folderPath, fileName) {
 function detectGitHubRepoInfo() {
   const manifest = window.COLLECTIONS_MANIFEST || {};
   const branch = manifest.githubBranch || 'main';
+  if (manifest.githubRepo && manifest.githubRepo.includes('/')) {
+    return { repo: manifest.githubRepo.trim(), branch };
+  }
   const host = (window.location.hostname || '').toLowerCase();
   if (host.endsWith('.github.io')) {
     const owner = host.replace(/\.github\.io$/, '');
@@ -172,10 +175,7 @@ function detectGitHubRepoInfo() {
     const repoName = pathParts[0] || `${owner}.github.io`;
     return { repo: `${owner}/${repoName}`, branch };
   }
-  if (manifest.githubRepo && manifest.githubRepo.includes('/')) {
-    return { repo: manifest.githubRepo.trim(), branch };
-  }
-  return null;
+  return { repo: 'kenneth-tong/ktagged', branch };
 }
 
 let _cachedGitHubTree = null;
@@ -188,10 +188,9 @@ async function _loadImageTree() {
     for (const br of [gh.branch, 'main', 'master']) {
       if (!br) continue;
       try {
-        const treeUrl = `https://api.github.com/repos/${gh.repo}/git/trees/${encodeURIComponent(br)}?recursive=1`;
+        const treeUrl = `https://api.github.com/repos/${gh.repo}/git/trees/${encodeURIComponent(br)}?recursive=1&_cb=${Date.now()}`;
         const res = await fetch(treeUrl, {
-          headers: { Accept: 'application/vnd.github+json' },
-          cache: 'no-store'
+          headers: { Accept: 'application/vnd.github+json' }
         });
         if (res.ok) {
           const data = await res.json();
@@ -278,10 +277,9 @@ async function listDirectoryEntries(dirUrl) {
   const gh = detectGitHubRepoInfo();
   if (gh && gh.repo) {
     try {
-      const apiUrl = `https://api.github.com/repos/${gh.repo}/contents/${encodeURI(cleanPath)}?ref=${encodeURIComponent(gh.branch)}`;
+      const apiUrl = `https://api.github.com/repos/${gh.repo}/contents/${encodeURI(cleanPath)}?ref=${encodeURIComponent(gh.branch)}&_cb=${Date.now()}`;
       const res = await fetch(apiUrl, {
-        headers: { Accept: 'application/vnd.github+json' },
-        cache: 'no-store'
+        headers: { Accept: 'application/vnd.github+json' }
       });
       if (res.ok) {
         const items = await res.json();

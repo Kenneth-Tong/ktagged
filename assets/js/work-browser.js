@@ -74,10 +74,10 @@
       try {
         const t = await fetchGitHubImgTree();
         if (Array.isArray(t) && t.length) {
-          return {
-            paths: t.filter((n) => n && n.type === 'blob').map((n) => n.path),
-            dims
-          };
+          const paths = t.filter((n) => n && n.type === 'blob').map((n) => n.path);
+          if (paths.some((p) => String(p).includes('/collections/'))) {
+            return { paths, dims };
+          }
         }
       } catch (e) {}
     }
