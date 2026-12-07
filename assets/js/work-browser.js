@@ -69,6 +69,15 @@
       } catch (e) {}
     }
 
+    // Local preview: crawl the real folders on disk first
+    if (window.IS_LOCAL_HOST) {
+      const live = [];
+      for (const r of CANDIDATE_ROOTS) {
+        try { await crawl(r, 0, live); if (live.length) break; } catch (e) {}
+      }
+      if (live.length) return { paths: live, dims };
+    }
+
     // Prefer live GitHub repo tree first so newly added subfolders (like events/sports) show up immediately
     if (typeof fetchGitHubImgTree === 'function') {
       try {

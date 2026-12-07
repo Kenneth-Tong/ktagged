@@ -40,6 +40,12 @@ const RIBBON_FRAME_LABELS = [
   'Archive Frame 10'
 ];
 
+/* Running on your own computer (python -m http.server, etc.)? Then the folders on disk are the
+   source of truth. Online (GitHub Pages) the site reads the repo it is hosted from. */
+const IS_LOCAL_HOST = window.location.protocol !== 'file:' &&
+  /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.)|\.local$/i.test(window.location.hostname || '');
+window.IS_LOCAL_HOST = IS_LOCAL_HOST;
+
 function getImgFallbackCandidates(src) {
   if (!src || src.startsWith('data:') || src.startsWith('http')) return [];
   const clean = src.replace(/^\/+/, '');
@@ -173,15 +179,17 @@ function getCandidateGitHubRepos() {
     }
   };
 
-  if (manifest.githubRepo) pushRepo(manifest.githubRepo);
-
+  // 1) The repo this page is actually hosted from (so we never read a different/older repo)
   const host = (window.location.hostname || '').toLowerCase();
   if (host.endsWith('.github.io')) {
     const owner = host.replace(/\.github\.io$/, '');
-    const pathParts = (window.location.pathname || '/').split('/').filter(Boolean);
-    if (pathParts[0]) pushRepo(`${owner}/${pathParts[0]}`);
-    pushRepo(`${owner}/${owner}.github.io`);
+    const first = (window.location.pathname || '/').split('/').filter(Boolean)[0];
+    if (first && !first.includes('.')) pushRepo(`${owner}/${first}`);   // project site: owner.github.io/repo/
+    pushRepo(`${owner}/${owner}.github.io`);                            // user site: owner.github.io
   }
+
+  // 2) Then whatever the manifest says
+  if (manifest.githubRepo) pushRepo(manifest.githubRepo);
 
   // Scan page links for any github.com/<owner>/<repo> reference
   try {
@@ -204,6 +212,7 @@ function detectGitHubRepoInfo() {
 let _resolvedGitHubRepo = null;
 let _cachedGitHubTree = null;
 let _treePromise = null;
+let _useLiveListing = false;
 
 async function _loadImageTree() {
   // Load dims for thumbnails in background/parallel without blocking live tree
@@ -223,8 +232,21 @@ async function _loadImageTree() {
     return null;
   })();
 
+  // 0. Local preview: read the real folders on disk (directory listing) instead of GitHub
+  if (IS_LOCAL_HOST) {
+    try {
+      const probe = await fetch('assets/img/collections/', { cache: 'no-store' });
+      if (probe.ok && /<a\s/i.test(await probe.text())) {
+        _useLiveListing = true;
+        console.info('[ktagged] image list: live local folders');
+        await dimsPromise;
+        return null; // null = "use listDirectoryEntries live"
+      }
+    } catch (e) {}
+  }
+
   // 1. Try candidate GitHub repos via Git Tree API (finds every new subfolder & swapped file immediately)
-  const candidates = getCandidateGitHubRepos();
+  const candidates = IS_LOCAL_HOST ? [] : getCandidateGitHubRepos();
   for (const gh of candidates) {
     for (const br of [gh.branch, 'main', 'master']) {
       if (!br) continue;
@@ -238,6 +260,7 @@ async function _loadImageTree() {
           if (data && Array.isArray(data.tree) && data.tree.some((n) => n && n.path && n.path.includes('/collections/'))) {
             _resolvedGitHubRepo = { repo: gh.repo, branch: br };
             _cachedGitHubTree = data.tree;
+            console.info(`[ktagged] image list: GitHub repo ${gh.repo} @ ${br} (${data.tree.length} entries)`);
             await dimsPromise;
             return _cachedGitHubTree;
           }
@@ -250,6 +273,7 @@ async function _loadImageTree() {
   const idxData = await dimsPromise;
   if (idxData && Array.isArray(idxData.files) && idxData.files.length) {
     _cachedGitHubTree = idxData.files.map((path) => ({ path, type: 'blob' }));
+    console.info(`[ktagged] image list: img-index.json (${idxData.files.length} files) - may be out of date`);
     return _cachedGitHubTree;
   }
 
@@ -257,6 +281,7 @@ async function _loadImageTree() {
 }
 
 function fetchGitHubImgTree() {
+  if (_useLiveListing) return Promise.resolve(null);
   if (_cachedGitHubTree) return Promise.resolve(_cachedGitHubTree);
   if (!_treePromise) {
     _treePromise = _loadImageTree().then((t) => { if (!t) _treePromise = null; return t; });
@@ -302,7 +327,7 @@ async function listDirectoryEntries(dirUrl) {
   }
 
   const gh = _resolvedGitHubRepo || detectGitHubRepoInfo();
-  if (gh && gh.repo) {
+  if (!IS_LOCAL_HOST && gh && gh.repo) {
     try {
       const apiUrl = `https://api.github.com/repos/${gh.repo}/contents/${encodeURI(cleanPath)}?ref=${encodeURIComponent(gh.branch)}&_cb=${Date.now()}`;
       const res = await fetch(apiUrl, {
