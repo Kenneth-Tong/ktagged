@@ -1,30 +1,8 @@
 function startContinuousScrollEngine() {
   const getTrack = () => document.getElementById('horizontal-scroll-track');
 
-  function compactRibbonCards(track) {
-    if (!track) return;
-    track.querySelectorAll('.ribbon-frame').forEach((card) => {
-      const children = Array.from(card.children);
-      if (children.length >= 2) {
-        const imgEl = children[0];
-        const barEl = children[1];
-        if (imgEl && imgEl.tagName === 'IMG') {
-          imgEl.style.height = '248px';
-          imgEl.style.flex = '1 1 auto';
-        }
-        if (barEl && barEl.tagName === 'DIV') {
-          barEl.style.height = '60px';
-          barEl.style.minHeight = '60px';
-          barEl.style.padding = '10px 14px';
-        }
-        card.style.height = '316px';
-      }
-    });
-  }
-
   function ensureLoop(track) {
     if (!track) return;
-    compactRibbonCards(track);
     if (track.dataset.loopReady !== 'true' && track.children.length > 0) {
       track.innerHTML += track.innerHTML;
       track.dataset.loopReady = 'true';
@@ -34,7 +12,6 @@ function startContinuousScrollEngine() {
   let currentX = 0;
   let targetX = 0;
   let lastScrollY = window.scrollY;
-  let scrollDeltaBoost = 0;
   let ticking = false;
   let rafId = null;
 
@@ -74,9 +51,8 @@ function startContinuousScrollEngine() {
     const deltaY = nowScrollY - lastScrollY;
     lastScrollY = nowScrollY;
 
-    // Move #horizontal-scroll-track directly with vertical scroll delta
-    targetX -= deltaY * 1.35;
-    scrollDeltaBoost -= deltaY * 0.2;
+    // Directly shift horizontal target whenever vertical scroll changes
+    targetX -= deltaY * 1.5;
 
     if (!ticking) {
       window.requestAnimationFrame(updateChromeAndParallax);
@@ -90,11 +66,6 @@ function startContinuousScrollEngine() {
       ensureLoop(track);
       const halfWidth = track.scrollWidth / 2;
 
-      if (Math.abs(scrollDeltaBoost) > 0.02) {
-        targetX += scrollDeltaBoost * 0.16;
-        scrollDeltaBoost *= 0.86;
-      }
-
       if (halfWidth > 0) {
         while (targetX <= -halfWidth) {
           targetX += halfWidth;
@@ -106,7 +77,7 @@ function startContinuousScrollEngine() {
         }
       }
 
-      currentX += (targetX - currentX) * 0.16;
+      currentX += (targetX - currentX) * 0.22;
       track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
     }
 
