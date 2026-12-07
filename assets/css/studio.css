@@ -6,40 +6,51 @@ html {
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #181715;
-  background-color: #FAF8F5;
+  color: #18241E;
+  background-color: #FFFFFF;
   overflow-x: hidden;
   overflow-y: auto;
-  min-height: 100vh;
 }
 
 h1, h2, h3, .font-display {
-  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
 .font-editorial {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-}
-
-.page-section {
-  display: none;
-}
-
-.page-section.active {
-  display: block;
+  font-family: 'Cormorant Garamond', serif;
 }
 
 /* Smooth scroll-reveal animations */
 .reveal-up {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .reveal-scale {
   opacity: 1;
   transform: scale(1) translateY(0);
-  transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Page transition */
+.page-section {
+  display: none;
+  animation: pageFadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.page-section.active {
+  display: block;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .parallax-el {
@@ -50,44 +61,76 @@ h1, h2, h3, .font-display {
   will-change: transform;
 }
 
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+/* Masonry Columns for Selected Work */
+.masonry-grid {
+  column-count: 1;
+  column-gap: 1.75rem;
 }
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+@media (min-width: 640px) {
+  .masonry-grid {
+    column-count: 2;
+  }
+}
+@media (min-width: 1024px) {
+  .masonry-grid {
+    column-count: 3;
+  }
+}
+.masonry-item {
+  break-inside: avoid;
+  margin-bottom: 1.75rem;
 }
 
-/* Nicer custom dropdowns with properly inset arrow */
-select.studio-select,
-.booking-form select,
-#booking-form select,
-select {
+/* Horizontal scrollbar for Featured Albums and side-scroll strips */
+.featured-scroll-track {
+  scrollbar-width: thin;
+  scrollbar-color: #9FB5A4 #EBF2EE;
+}
+.featured-scroll-track::-webkit-scrollbar {
+  height: 8px;
+}
+.featured-scroll-track::-webkit-scrollbar-track {
+  background: #EBF2EE;
+  border-radius: 9999px;
+}
+.featured-scroll-track::-webkit-scrollbar-thumb {
+  background: #9FB5A4;
+  border-radius: 9999px;
+}
+.featured-scroll-track::-webkit-scrollbar-thumb:hover {
+  background: #2D6A4F;
+}
+
+/* Clean dropdowns with arrow inset from the right edge */
+select,
+select.studio-select {
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
-  padding-left: 1rem;
-  padding-right: 2.75rem;
-  background-color: #FFFFFF;
-  border: 1px solid rgba(24, 23, 21, 0.16);
-  border-radius: 1rem;
-  box-shadow: 0 1px 2px rgba(24, 23, 21, 0.04);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232D6A4F' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  width: 100%;
+  padding: 0.7rem 2.65rem 0.7rem 1rem;
+  border-radius: 0.95rem;
+  border: 1px solid #DCE7E1;
+  background-color: #F5F8F6;
+  color: #18241E;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232D6A4F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 1rem center;
-  background-size: 1rem 1rem;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  background-position: right 0.95rem center;
+  background-size: 0.95rem 0.95rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
   cursor: pointer;
 }
 
-select:hover {
-  border-color: rgba(45, 106, 79, 0.45);
-  background-color: #FAF8F5;
+select:hover,
+select.studio-select:hover {
+  border-color: #2D6A4F;
+  background-color: #EBF2EE;
 }
 
-select:focus {
+select:focus,
+select.studio-select:focus {
   outline: none;
   border-color: #2D6A4F;
-  box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.16);
   background-color: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.14);
 }
