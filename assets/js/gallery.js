@@ -46,6 +46,13 @@ const IS_LOCAL_HOST = window.location.protocol !== 'file:' &&
   /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.)|\.local$/i.test(window.location.hostname || '');
 window.IS_LOCAL_HOST = IS_LOCAL_HOST;
 
+/* Short hash of a whole string (used for unique photo ids). */
+function hashStr(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
 function getImgFallbackCandidates(src) {
   if (!src || src.startsWith('data:') || src.startsWith('http')) return [];
   const clean = src.replace(/^\/+/, '');
@@ -637,7 +644,7 @@ async function discoverScrollerFolderPhotos() {
     if (!src || seenSrc.has(src)) return;
     seenSrc.add(src);
     discovered.push({
-      id: `scroller-file-${btoa(unescape(encodeURIComponent(src))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`,
+      id: `scroller-file-${hashStr(src)}`,
       title: formatTitleFromFilename(src),
       category: 'scroller-folder',
       categoryLabel: 'Scroller Folder',
@@ -1046,8 +1053,8 @@ function renderFeaturedAlbums() {
 
     return `
       <article onclick="openFeaturedAlbum('${esc(card.id)}')"
-        class="collection-card shrink-0 w-72 sm:w-80 lg:w-[290px] h-[356px] group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-shadow duration-300 flex flex-col justify-between">
-        <div class="relative h-56 w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col justify-between p-4 overflow-hidden">
+        class="collection-card shrink-0 w-80 sm:w-[22rem] lg:w-[360px] h-[470px] group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-shadow duration-300 flex flex-col justify-between">
+        <div class="relative h-[372px] w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col justify-between p-4 overflow-hidden">
           ${
             coverPhoto && coverPhoto.src
               ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" data-orig-src="${esc(coverPhoto.src)}" loading="lazy" onerror="smartImgError(this, '.feat-slot-fallback')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
@@ -1064,7 +1071,7 @@ function renderFeaturedAlbums() {
             ${esc(countLabel)}
           </span>
         </div>
-        <div class="p-5 h-[132px] bg-white flex items-center justify-between gap-3">
+        <div class="px-5 py-3 h-[98px] bg-white flex items-center justify-between gap-3">
           <div class="min-w-0">
             <h3 class="font-display font-bold text-base text-[#18241E] group-hover:text-[#2D6A4F] transition-colors truncate">
               ${esc(card.title)}
