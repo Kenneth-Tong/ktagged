@@ -1053,8 +1053,8 @@ function renderFeaturedAlbums() {
 
     return `
       <article onclick="openFeaturedAlbum('${esc(card.id)}')"
-        class="collection-card shrink-0 w-80 sm:w-[22rem] lg:w-[360px] h-[470px] group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-shadow duration-300 flex flex-col justify-between">
-        <div class="relative h-[372px] w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col justify-between p-4 overflow-hidden">
+        class="collection-card flex-1 basis-[300px] min-w-[300px] max-w-[400px] group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-shadow duration-300 flex flex-col justify-between">
+        <div class="relative aspect-[5/6] w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col justify-between p-4 overflow-hidden">
           ${
             coverPhoto && coverPhoto.src
               ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" data-orig-src="${esc(coverPhoto.src)}" loading="lazy" onerror="smartImgError(this, '.feat-slot-fallback')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
@@ -1071,7 +1071,7 @@ function renderFeaturedAlbums() {
             ${esc(countLabel)}
           </span>
         </div>
-        <div class="px-5 py-3 h-[98px] bg-white flex items-center justify-between gap-3">
+        <div class="px-5 py-4 bg-white flex items-center justify-between gap-3">
           <div class="min-w-0">
             <h3 class="font-display font-bold text-base text-[#18241E] group-hover:text-[#2D6A4F] transition-colors truncate">
               ${esc(card.title)}
