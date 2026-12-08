@@ -1227,3 +1227,23 @@ if (/[?&]debug\b/.test(window.location.search)) {
     document.body.appendChild(box);
   }, 6000));
 }
+
+
+/* Phones only (under 640px): compact 2-column photo grid in Selected Work. Desktop/tablet untouched.
+   Injected from here so it always loads together with the gallery code. */
+(function injectMobileGridCss() {
+  if (document.getElementById('ktagged-mobile-css')) return;
+  const css = `
+    @media (max-width: 639px) {
+      html body #gallery-masonry.masonry-grid { display: block !important; column-count: 2 !important; column-gap: 10px !important; grid-template-columns: none !important; }
+      html body #gallery-masonry .masonry-item { display: block !important; break-inside: avoid !important; -webkit-column-break-inside: avoid !important; width: 100% !important; max-width: 100% !important; margin: 0 0 10px !important; border-radius: 1rem !important; }
+      html body #gallery-masonry .masonry-item > div[style*="min-height"] { min-height: 8rem !important; }
+      html body #gallery-masonry .masonry-item figcaption { padding: 0.45rem 0.6rem !important; }
+      html body #gallery-masonry .masonry-item figcaption span { display: block !important; font-size: 8.5px !important; letter-spacing: 0.06em !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      html body #gallery-masonry .masonry-item figcaption p { font-size: 11.5px !important; margin-top: 0 !important; }
+    }`;
+  const el = document.createElement('style');
+  el.id = 'ktagged-mobile-css';
+  el.textContent = css;
+  document.head.appendChild(el);
+})();
