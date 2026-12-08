@@ -1039,7 +1039,8 @@ function renderFeaturedAlbums() {
     colCount === 4 ? 'gap-5 lg:gap-6' :
     'gap-4 lg:gap-5';
 
-  scroller.className = `flex flex-wrap justify-center items-stretch ${dynamicGapClass} pb-4 mx-auto`;
+  // Phones: one swipeable row. sm and up: exactly the same wrapped, centered layout as before.
+  scroller.className = `flex flex-nowrap overflow-x-auto snap-x snap-mandatory scroll-smooth scroll-pl-4 -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-auto sm:px-0 sm:scroll-pl-0 sm:flex-wrap sm:overflow-visible sm:justify-center items-stretch ${dynamicGapClass} pb-4`;
 
   scroller.innerHTML = featuredCols.map((card, idx) => {
     const matching = photos.filter((p) => p.category === card.id);
@@ -1053,8 +1054,8 @@ function renderFeaturedAlbums() {
 
     return `
       <article onclick="openFeaturedAlbum('${esc(card.id)}')"
-        class="collection-card flex-1 basis-[300px] min-w-[300px] max-w-[400px] group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-shadow duration-300 flex flex-col justify-between">
-        <div class="relative aspect-[5/6] w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col justify-between p-4 overflow-hidden">
+        class="collection-card shrink-0 grow-0 basis-[72%] snap-start sm:flex-1 sm:basis-[300px] sm:min-w-[300px] sm:max-w-[400px] group cursor-pointer rounded-3xl overflow-hidden bg-white border border-[#DCE7E1] shadow-xs hover:shadow-md transition-shadow duration-300 flex flex-col justify-between">
+        <div class="relative aspect-[4/5] sm:aspect-[5/6] w-full shrink-0 bg-[#F5F8F6] border-b border-[#DCE7E1] flex flex-col justify-between p-4 overflow-hidden">
           ${
             coverPhoto && coverPhoto.src
               ? `<img src="${esc(coverPhoto.src)}" alt="${esc(card.title)}" data-orig-src="${esc(coverPhoto.src)}" loading="lazy" onerror="smartImgError(this, '.feat-slot-fallback')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
@@ -1071,7 +1072,7 @@ function renderFeaturedAlbums() {
             ${esc(countLabel)}
           </span>
         </div>
-        <div class="px-5 py-4 bg-white flex items-center justify-between gap-3">
+        <div class="px-4 py-3 sm:px-5 sm:py-4 bg-white flex items-center justify-between gap-3">
           <div class="min-w-0">
             <h3 class="font-display font-bold text-base text-[#18241E] group-hover:text-[#2D6A4F] transition-colors truncate">
               ${esc(card.title)}
